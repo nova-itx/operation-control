@@ -60,7 +60,8 @@ language sql stable security definer set search_path = public as $$
   select case
     when c in ('acessos','perfis','convites') then public.meu_perfil() = 'admin'
     when c = 'solicitacoes' then i = auth.uid()::text or public.meu_perfil() = 'admin'
-    when c = 'mercado' or (c = 'config' and i = 'mercado') then public.meu_perfil() = 'admin'
+    when c = 'mercado' or (c = 'config' and i in ('mercado','lembretes')) then public.meu_perfil() = 'admin'
+    when c in ('lembretes','lembretes_feitos') then public.meu_perfil() is not null
     else public.meu_perfil() in ('admin','financeiro','operador')
   end
 $$;
