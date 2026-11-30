@@ -255,7 +255,7 @@ svg.chart .hit:hover{fill:var(--ink);fill-opacity:.05}
 (function(){
 "use strict";
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const SUBS={cadastro:[['clientes','Clientes'],['vagas','Contratos'],['prestadores','Prestadores'],['vagaprest','Alocação por Vaga'],['conta','Conta Bancária']],fiscal:[['dados','Informações da nota'],['espelho','Espelho das notas'],['guia','Guia de ISS']],config:[['geral','Geral'],['contratacao','Parâmetros de contratação']],auditoria:[['registros','Registros'],['diretrizes','Diretrizes']]};
+const SUBS={cadastro:[['clientes','Clientes'],['vagas','Contratos'],['prestadores','Prestadores'],['vagaprest','Alocação por Vaga'],['conta','Conta Bancária']],fiscal:[['dados','Informações da nota'],['espelho','Espelho das notas'],['guia','Guia de ISS']],config:[['geral','Geral'],['contratacao','Parâmetros de contratação'],['feriados','Feriados']],auditoria:[['registros','Registros'],['diretrizes','Diretrizes']]};
 const menuOcultos=pf=>((S.menus||{})[pf]||{}).ocultos||[];
 const menuLeitura=pf=>((S.menus||{})[pf]||{}).leitura||[];
 const SUB_ATUAL={cadastro:()=>UI.cadSub,fiscal:()=>UI.fisSub,config:()=>UI.cfgSub,auditoria:()=>UI.audSub||'registros'};
@@ -277,7 +277,7 @@ const DEP={editar_fiscal:'ver_valores',editar_centros:'ver_valores',registrar_pa
 const TAB_PERM={auditoria:'ver_auditoria',acessos:'gerenciar_acessos'};
 const DEF_LISTAS={areas:['Desenvolvimento','Qualidade e testes','Dados','Infraestrutura e DevOps','Gestão e agilidade','Produto e design','Administrativo'],cargos:[],senioridades:['Estagiário','Trainee','Júnior','Pleno','Sênior','Especialista'],tiposLembrete:['Fechamento do mês','Emissão de nota fiscal','Guia de ISS','Pagamento de prestadores','Contrato','Reunião','Outro']};
 
-const S={db:null,dbState:'loading',canWrite:true,user:null,me:null,names:{},acessos:[],solicitacoes:[],matriz:null,relcfg:null,relnotas:[],mercado:[],mercInfo:null,reqSent:false,listas:null,sis:null,clientes:[],vagas:[],prestadores:[],meses:[],centros:[],notas:[],contratos:[],mesnotas:[],lembretes:[],lembretes_feitos:[],lemCfg:null,fiscal:null,loaded:{notas:false,fiscal:false,centros:false,mercado:false,mercInfo:false,me:false,acessos:false,perfis:false,solicitacoes:false,relcfg:false,relnotas:false,config:false,sistema:false,clientes:false,vagas:false,prestadores:false,meses:false}};
+const S={db:null,dbState:'loading',canWrite:true,user:null,me:null,names:{},acessos:[],solicitacoes:[],matriz:null,relcfg:null,relnotas:[],mercado:[],mercInfo:null,reqSent:false,listas:null,sis:null,clientes:[],vagas:[],prestadores:[],meses:[],centros:[],notas:[],contratos:[],mesnotas:[],lembretes:[],lembretes_feitos:[],lemCfg:null,feriados:null,fiscal:null,loaded:{notas:false,fiscal:false,centros:false,mercado:false,mercInfo:false,me:false,acessos:false,perfis:false,solicitacoes:false,relcfg:false,relnotas:false,config:false,sistema:false,clientes:false,vagas:false,prestadores:false,meses:false}};
 {let _cw=true;Object.defineProperty(S,'canWrite',{get(){return _cw&&!telaSoLeitura()},set(v){_cw=!!v},enumerable:true});}
 const now=new Date();
 const UI={tab:'painel',cli:'',year:now.getFullYear(),mes:null,q:'',fStatus:'ativos',hist:{},edSal:{},busca:[],buscaQ:'',rel:null,relMes:null,confirm:null,newCargo:'',newSen:''};
@@ -1063,6 +1063,7 @@ function cfgSubs(){const l=subsOk('config');return l.length?l:SUBS.config.slice(
 function cfgSubnav(){return`<div class="subnav" role="tablist" aria-label="Configurações">${cfgSubs().map(([k,l])=>`<button class="subtab" role="tab" aria-selected="${UI.cfgSub===k}" data-click="cfgSub" data-key="${k}">${l}</button>`).join('')}</div>`}
 function vConfig(){
   if(!cfgSubs().some(x=>x[0]===UI.cfgSub))UI.cfgSub=cfgSubs()[0][0];
+  if(UI.cfgSub==='feriados')return cfgSubnav()+vFeriados();
   const ls=listas();const c=sis();
   const opt=(arr,v,ph)=>`<option value="">${ph}</option>`+[...new Set([...arr,...(v&&!arr.includes(v)?[v]:[])])].map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');
   const tags=(arr,kind)=>`<div class="taglist">${arr.map((x,i)=>`<span class="tag">${esc(x)}<button data-click="ask" data-id="lst:${kind}|${i}" aria-label="Remover ${esc(x)}"${disP('editar_config')}>×</button></span>`).join('')||'<span class="note">Nenhum item.</span>'}</div>`;
@@ -1372,6 +1373,25 @@ function vAcessos(){
   return h;
 }
 
+/* ---------- feriados ---------- */
+function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;return new Date(y,mes-1,dia,12)}
+const FER_FIXOS=[['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência do Brasil'],['10-12','Nossa Senhora Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Dia Nacional de Zumbi e da Consciência Negra'],['12-25','Natal']];
+const FER_TIPO={nacional:'Nacional',facultativo:'Ponto facultativo',local:'Estadual ou municipal'};
+let _ferMemo={};
+const ferCfg=()=>Object.assign({marcados:{},extras:[]},S.feriados||{});
+function feriadosAno(y){const p=pascoa(y);const mv=n=>{const d=new Date(p);d.setDate(d.getDate()+n);return isoD(d)};const c=ferCfg();
+  const L=FER_FIXOS.filter(([md])=>!(md==='11-20'&&y<2024)).map(([md,n])=>({data:y+'-'+md,nome:n,tipo:'nacional'}));
+  L.push({data:mv(-2),nome:'Sexta-feira Santa',tipo:'nacional'},{data:mv(-48),nome:'Carnaval (segunda-feira)',tipo:'facultativo'},{data:mv(-47),nome:'Carnaval (terça-feira)',tipo:'facultativo'},{data:mv(-46),nome:'Quarta-feira de Cinzas (até 14h)',tipo:'facultativo'},{data:mv(60),nome:'Corpus Christi',tipo:'facultativo'});
+  for(const x of c.extras||[]){const dt=x.anual?y+'-'+String(x.data).slice(5,10):x.data;if(String(dt).slice(0,4)===String(y))L.push({data:dt,nome:x.nome,tipo:'local',id:x.id,anual:!!x.anual})}
+  for(const f of L){const m=c.marcados[f.data+'|'+f.nome];f.conta=m!=null?!!m:f.tipo!=='facultativo'}
+  return L.sort((a,b)=>a.data.localeCompare(b.data))}
+function ehFeriado(iso){const y=+iso.slice(0,4);if(!_ferMemo[y])_ferMemo[y]=new Set(feriadosAno(y).filter(f=>f.conta).map(f=>f.data));return _ferMemo[y].has(iso)}
+function salvarFer(mut){if(!S.canWrite||!P('editar_config')){render();return}const cur=clone(ferCfg());mut(cur);S.feriados=cur;_ferMemo={};render();setDoc('config/feriados',cur)}
+function vFeriados(){const y=UI.ferAno||+hojeLocal().slice(0,4);const L=feriadosAno(y);const ed=disP('editar_config');const nU=L.filter(f=>f.conta&&util0(dObj(f.data))).length;
+  return`<section class="panel"><div class="ph"><h2>Feriados de ${y}</h2><span class="sub">${nU} ${nU===1?'feriado cai':'feriados caem'} em dia de semana</span><span class="spacer"></span><button class="btn small" data-click="ferAno" data-key="${y-1}" aria-label="Ano anterior">‹ ${y-1}</button><button class="btn small" data-click="ferAno" data-key="${y+1}" aria-label="Próximo ano">${y+1} ›</button></div>
+  <div class="tw"><table class="t"><thead><tr><th>Data</th><th>Dia</th><th>Feriado</th><th>Tipo</th><th>Conta como feriado</th><th></th></tr></thead><tbody>${L.map(f=>`<tr${f.conta?'':' style="opacity:.6"'}><td><b>${dtBR(f.data)}</b></td><td>${DIAS_SEM[dObj(f.data).getDay()]}</td><td>${esc(f.nome)}${f.anual?' <span class="small muted">(todo ano)</span>':''}</td><td><span class="pill ${f.tipo==='nacional'?'accent':f.tipo==='local'?'good':'neutral'}">${FER_TIPO[f.tipo]}</span></td><td><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="ferConta" data-key="${esc(f.data+'|'+f.nome)}" ${f.conta?'checked':''}${ed}> ${f.conta?'Sim':'Não'}</label></td><td style="text-align:right">${f.id?`<button class="btn small ghost danger" data-click="ask" data-id="fer:${esc(f.id)}"${ed}>Remover</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="pb" style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)"><h3 style="margin:0;font-size:14px">Incluir feriado estadual ou municipal</h3><div class="toolbar"><input class="cell txt dt" id="ferData" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" style="width:120px;min-width:120px" aria-label="Data do feriado"${ed}><input class="cell txt" id="ferNome" placeholder="Nome do feriado" style="min-width:240px" aria-label="Nome do feriado"${ed}><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ferAnual" checked${ed}> repete todo ano</label><button class="btn small primary" data-click="addFeriado"${ed}>Incluir</button></div>
+  <p class="note">Os feriados nacionais são calculados automaticamente para cada ano, inclusive os que dependem da Páscoa. Pontos facultativos começam desmarcados: marque "Conta como feriado" se a empresa não trabalha nesses dias. Os dias marcados deixam de ser dias úteis nos lembretes.</p></div></section>`}
 /* ---------- lembretes ---------- */
 const DIAS_SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const MESES_NOME=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -1379,9 +1399,12 @@ const LEM_ANTES=[[0,'No dia'],[1,'1 dia antes'],[3,'3 dias antes'],[7,'7 dias an
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dObj=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d,12)};
 const addDias=(s,n)=>{const d=dObj(s);d.setDate(d.getDate()+n);return isoD(d)};
-const util=d=>d.getDay()!==0&&d.getDay()!==6;
+const util0=d=>d.getDay()!==0&&d.getDay()!==6;
+const util=d=>util0(d)&&!ehFeriado(isoD(d));
 function nUtilDoMes(y,m,n){let c=0;const fim=new Date(y,m+1,0,12).getDate();for(let d=1;d<=fim;d++){const x=new Date(y,m,d,12);if(util(x)&&++c===n)return isoD(x)}return null}
-function ultimoUtilDoMes(y,m){for(let d=new Date(y,m+1,0,12).getDate();d>=1;d--){const x=new Date(y,m,d,12);if(util(x))return isoD(x)}return null}
+function utilDoFim(y,m,n){let c=0;for(let d=new Date(y,m+1,0,12).getDate();d>=1;d--){const x=new Date(y,m,d,12);if(util(x)&&++c===n)return isoD(x)}return null}
+const N_FIM=[[1,'Último dia útil'],[2,'Penúltimo dia útil'],[3,'Antepenúltimo dia útil'],...[4,5,6,7,8,9,10].map(n=>[n,n+'º dia útil antes do fim'])];
+const nFimTxt=n=>(N_FIM.find(x=>x[0]===(+n||1))||N_FIM[0])[1].toLowerCase();
 const lemCfg=()=>Object.assign({nf:true,pag:true,contratos:true},(S.lemCfg||{}).auto||{});
 /* datas em que o lembrete acontece entre de e ate (AAAA-MM-DD) */
 function lemDatas(l,de,ate){const out=[];if(!l||l.ativo===false)return out;
@@ -1391,22 +1414,33 @@ function lemDatas(l,de,ate){const out=[];if(!l||l.ativo===false)return out;
   let y=+ini.slice(0,4),m=+ini.slice(5,7)-1;const yF=+fimR.slice(0,4),mF=+fimR.slice(5,7)-1;
   while(y<yF||(y===yF&&m<=mF)){let s=null;
     if(r.freq==='mensal'||(r.freq==='anual'&&m===(+r.mes||1)-1)){
-      if(r.tipoDia==='util')s=nUtilDoMes(y,m,+r.nUtil||1);else if(r.tipoDia==='ultimoUtil')s=ultimoUtilDoMes(y,m);
+      if(r.tipoDia==='util')s=nUtilDoMes(y,m,+r.nUtil||1);else if(r.tipoDia==='ultimoUtil')s=utilDoFim(y,m,1);else if(r.tipoDia==='utilFim')s=utilDoFim(y,m,+r.nFim||1);
       else{const fim=new Date(y,m+1,0,12).getDate();s=isoD(new Date(y,m,Math.min(+r.dia||1,fim),12))}}
     if(s&&s>=ini&&s<=fimR)out.push(s);m++;if(m>11){m=0;y++}}
   return out}
 function lemRecTxt(l){if(l.modo!=='recorrente')return l.data?'Uma vez, '+dtBR(l.data):'Uma vez';const r=l.rec||{};
-  const dia=r.tipoDia==='util'?`${r.nUtil||1}º dia útil`:r.tipoDia==='ultimoUtil'?'último dia útil':`dia ${r.dia||1}`;
+  const dia=r.tipoDia==='util'?`${r.nUtil||1}º dia útil`:r.tipoDia==='ultimoUtil'?'último dia útil':r.tipoDia==='utilFim'?nFimTxt(r.nFim):`dia ${r.dia||1}`;
   if(r.freq==='diaria')return r.soUteis?'Todo dia útil':'Todos os dias';
   if(r.freq==='semanal')return'Toda semana: '+((r.dias||[]).slice().sort().map(i=>DIAS_SEM[i]).join(', ')||'nenhum dia');
   if(r.freq==='mensal')return'Todo mês, '+dia;
   if(r.freq==='anual')return`Todo ano, ${dia} de ${MESES_NOME[(+r.mes||1)-1]}`;return''}
-/* lembretes automáticos (não são gravados; vêm do cadastro) */
+/* lembretes automáticos (não são gravados; vêm do cadastro e de config/lembretes.ajustes) */
+const AUTO_DEF={
+  nf:{tipo:'Emissão de nota fiscal',titulo:'Emitir as notas fiscais do mês anterior',desc:'Espelho em Lançamento Fiscal.',rec:{freq:'mensal',tipoDia:'util',nUtil:1},hora:'09:00',antes:0,para:{perfis:['financeiro'],pessoas:[]}},
+  pag:{tipo:'Pagamento de prestadores',titulo:'Pagamento dos prestadores',desc:'',hora:'09:00',antes:1,para:{perfis:['financeiro'],pessoas:[]}},
+  contratos:{tipo:'Contrato',titulo:'Contrato {contrato} vence em {fim}',desc:'{cliente}. Aviso {dias} dias antes do fim da vigência.',hora:'09:00',antes:0,diasAntes:30,para:{perfis:['diretoria'],pessoas:[]}}};
+const AUTO_NOME={nf:'Emissão das notas fiscais',pag:'Pagamento dos prestadores',contratos:'Fim de vigência de contrato'};
+const AUTO_CAMPOS={nf:['tipo','titulo','desc','hora','antes','para','rec'],pag:['tipo','titulo','desc','hora','antes','para'],contratos:['tipo','titulo','desc','hora','antes','para','diasAntes']};
+function autoConf(k){const a=(((S.lemCfg||{}).ajustes)||{})[k]||{};const c=Object.assign(clone(AUTO_DEF[k]),clone(a));if(k==='nf')c.rec=Object.assign(clone(AUTO_DEF.nf.rec),a.rec||{});return c}
+const autoAjustado=k=>!!((((S.lemCfg||{}).ajustes)||{})[k]);
+const subst=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
 function lemAutos(){const c=lemCfg();const L=[];
-  if(c.nf)L.push({_id:'auto:nf',auto:true,tipo:'Emissão de nota fiscal',titulo:'Emitir as notas fiscais do mês anterior',desc:'Espelho em Lançamento Fiscal.',modo:'recorrente',rec:{freq:'mensal',tipoDia:'util',nUtil:1},hora:'09:00',antes:0,para:{perfis:['financeiro']},link:{tab:'fiscal'}});
-  if(c.pag){const dias=[...new Set(S.prestadores.filter(p=>p.ativo!==false).map(p=>+p.diaPag||+sis().diaPagamento||10))].sort((a,b)=>a-b);
-    dias.forEach(d=>{const nomes=S.prestadores.filter(p=>p.ativo!==false&&(+p.diaPag||+sis().diaPagamento||10)===d).map(p=>p.nome.split(' ')[0]);L.push({_id:'auto:pag:'+d,auto:true,tipo:'Pagamento de prestadores',titulo:`Pagamento dos prestadores (dia ${d})`,desc:`${nomes.length} ${nomes.length===1?'prestador':'prestadores'}: ${nomes.join(', ')}.`,modo:'recorrente',rec:{freq:'mensal',tipoDia:'dia',dia:d},hora:'09:00',antes:1,para:{perfis:['financeiro']},link:{tab:'relatorios'}})})}
-  if(c.contratos)S.contratos.filter(k=>k.ativo!==false&&k.fim).forEach(k=>{const cl=cliById(k.cliente);L.push({_id:'auto:ct:'+k._id,auto:true,tipo:'Contrato',titulo:`Contrato ${k.nome} vence em ${dtBR(k.fim)}`,desc:(cl?cl.nome+'. ':'')+'Aviso 30 dias antes do fim da vigência.',modo:'unica',data:addDias(k.fim,-30),hora:'09:00',antes:0,para:{perfis:['diretoria']},link:{tab:'cadastro',sub:'vagas'}})});
+  if(c.nf){const a=autoConf('nf');L.push(Object.assign({},a,{_id:'auto:nf',auto:true,autoKey:'nf',modo:'recorrente',link:{tab:'fiscal'}}))}
+  if(c.pag){const a=autoConf('pag');const dp=p=>+p.diaPag||+sis().diaPagamento||10;const ativos=S.prestadores.filter(p=>p.ativo!==false);const dias=[...new Set(ativos.map(dp))].sort((x,y)=>x-y);
+    dias.forEach(d=>{const nomes=ativos.filter(p=>dp(p)===d).map(p=>p.nome.split(' ')[0]);const lista=`${nomes.length} ${nomes.length===1?'prestador':'prestadores'}: ${nomes.join(', ')}.`;const v={dia:d};
+      L.push(Object.assign({},a,{_id:'auto:pag:'+d,auto:true,autoKey:'pag',titulo:/\{dia\}/.test(a.titulo)?subst(a.titulo,v):`${a.titulo} (dia ${d})`,desc:(a.desc?subst(a.desc,v)+' ':'')+lista,modo:'recorrente',rec:{freq:'mensal',tipoDia:'dia',dia:d},link:{tab:'relatorios'}}))})}
+  if(c.contratos){const a=autoConf('contratos');const n=+a.diasAntes||30;S.contratos.filter(k=>k.ativo!==false&&k.fim).forEach(k=>{const cl=cliById(k.cliente);const v={contrato:k.nome,fim:dtBR(k.fim),cliente:cl?cl.nome:'',dias:n};
+    L.push(Object.assign({},a,{_id:'auto:ct:'+k._id,auto:true,autoKey:'contratos',titulo:subst(a.titulo,v),desc:subst(a.desc,v).replace(/^\.\s*/,''),modo:'unica',data:addDias(k.fim,-n),link:{tab:'cadastro',sub:'vagas'}}))})}
   return L}
 const lemTodos=()=>[...(S.lembretes||[]),...lemAutos()];
 const lemFeito=(id,data)=>(S.lembretes_feitos||[]).find(x=>x._id===id.replace(/[^A-Za-z0-9_-]/g,'_')+'__'+data);
@@ -1422,10 +1456,10 @@ const lemParaTxt=l=>{const p=l.para||{};const a=[...(p.perfis||[]).map(k=>PERFIL
 function lemVinc(l){if(l.link)return'';const v=l.vinc||{};if(!v.tipo||!v.id)return'';const n=v.tipo==='cliente'?(cliById(v.id)||{}).nome:v.tipo==='contrato'?(ktById(v.id)||{}).nome:(prestById(v.id)||{}).nome;return n?`<div class="small muted">${v.tipo==='cliente'?'Cliente':v.tipo==='contrato'?'Contrato':'Prestador'}: ${esc(n)}</div>`:''}
 function lemLinha(o,ed){const l=o.l;const tipoP=`<span class="pill ${l.auto?'neutral':'accent'}">${esc(l.tipo||'Outro')}</span>`;
   const sit=o.f?`<span class="pill good">concluído</span><div class="small muted">${esc((nomeDe(o.f.por)||{}).name||'')}${o.f.em?' · '+fmtData(o.f.em):''}</div>`:o.atras?'<span class="pill bad">atrasado</span>':o.hoje?'<span class="pill warn">hoje</span>':o.aviso?'<span class="pill warn">em breve</span>':'';
-  const acoes=[o.f?`<button class="btn small ghost" data-click="lemReabrir" data-id="${esc(l._id)}" data-key="${o.d}"${ed}>Reabrir</button>`:`<button class="btn small" data-click="lemConcluir" data-id="${esc(l._id)}" data-key="${o.d}"${ed}>Concluir</button>`,l.link?`<button class="btn small ghost" data-click="lemIr" data-id="${esc(l._id)}">Abrir</button>`:'',!l.auto?`<button class="btn small ghost" data-click="lemEditar" data-id="${esc(l._id)}"${ed}>Editar</button>`:''].filter(Boolean).join(' ');
+  const acoes=[o.f?`<button class="btn small ghost" data-click="lemReabrir" data-id="${esc(l._id)}" data-key="${o.d}"${ed}>Reabrir</button>`:`<button class="btn small" data-click="lemConcluir" data-id="${esc(l._id)}" data-key="${o.d}"${ed}>Concluir</button>`,l.link?`<button class="btn small ghost" data-click="lemIr" data-id="${esc(l._id)}">Abrir</button>`:'',!l.auto?`<button class="btn small ghost" data-click="lemEditar" data-id="${esc(l._id)}"${ed}>Editar</button>`:(meuPerfilReal()==='admin'&&!UI.verComo?`<button class="btn small ghost" data-click="lemEditarAuto" data-key="${l.autoKey}"${ed}>Editar</button>`:'')].filter(Boolean).join(' ');
   return`<tr${o.f?' style="opacity:.65"':''}><td style="white-space:nowrap"><b>${dtBR(o.d)}</b><div class="small muted">${DIAS_SEM[dObj(o.d).getDay()]}${l.hora?' · '+esc(l.hora):''}</div></td><td>${tipoP}</td><td><b>${esc(l.titulo||'')}</b>${l.desc?`<div class="small muted">${esc(l.desc)}</div>`:''}${lemVinc(l)}</td><td class="small">${esc(lemRecTxt(l))}${+l.antes?`<div class="muted">avisa ${l.antes} ${+l.antes===1?'dia':'dias'} antes</div>`:''}</td><td class="small">${esc(lemParaTxt(l))}</td><td>${sit}</td><td style="white-space:nowrap;text-align:right">${acoes}</td></tr>`}
-function lemNovo(){return{tipo:(listas().tiposLembrete||[])[0]||'Outro',titulo:'',desc:'',modo:'unica',data:hojeLocal(),rec:{freq:'mensal',tipoDia:'dia',dia:+hojeLocal().slice(8,10),dias:[1],mes:+hojeLocal().slice(5,7),nUtil:1},hora:'09:00',antes:0,para:{perfis:[],pessoas:[]},vinc:{},ativo:true}}
-function lemForm(){const d=UI.lemDraft;if(!d)return'';const r=d.rec||{};const tipos=listas().tiposLembrete||[];const id=UI.lemEdit;
+function lemNovo(){return{tipo:(listas().tiposLembrete||[])[0]||'Outro',titulo:'',desc:'',modo:'unica',data:hojeLocal(),rec:{freq:'mensal',tipoDia:'dia',dia:+hojeLocal().slice(8,10),dias:[1],mes:+hojeLocal().slice(5,7),nUtil:1,nFim:1},hora:'09:00',antes:0,para:{perfis:[],pessoas:[]},vinc:{},ativo:true}}
+function lemForm(){const d=UI.lemDraft;if(!d)return'';const r=d.rec||{};const tipos=listas().tiposLembrete||[];const id=UI.lemEdit;const A=UI.lemAuto;
   const sel=(f,opts,v,extra)=>`<select class="cell" id="lf-${f.replace(/\./g,'-')}" data-act="lemf" data-f="${f}"${extra||''}>${opts.map(([k,l])=>`<option value="${esc(k)}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const inp=(f,v,ph,w,type)=>`<input class="cell txt" id="lf-${f.replace(/\./g,'-')}" data-act="lemf" data-f="${f}" value="${esc(v==null?'':v)}" placeholder="${ph||''}" style="${w?`width:${w}px;min-width:${w}px`:''}"${type?` type="${type}"`:''}>`;
   const fld=(l,c,wide)=>`<div class="field${wide?' wide':''}"><label>${l}</label>${c}</div>`;
@@ -1435,26 +1469,30 @@ function lemForm(){const d=UI.lemDraft;if(!d)return'';const r=d.rec||{};const ti
     if(r.freq==='diaria')quando+=fld('Dias',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="rec.soUteis" ${r.soUteis?'checked':''}> só dias úteis</label>`);
     if(r.freq==='semanal')quando+=fld('Dias da semana',`<div style="display:flex;gap:4px;flex-wrap:wrap">${DIAS_SEM.map((n,i)=>`<label class="tag" style="padding:3px 8px;cursor:pointer"><input type="checkbox" data-act="lemf" data-f="rec.dias" data-v="${i}" ${(r.dias||[]).includes(i)?'checked':''}> ${n}</label>`).join('')}</div>`,true);
     if(r.freq==='mensal'||r.freq==='anual'){if(r.freq==='anual')quando+=fld('Mês',sel('rec.mes',MESES_NOME.map((n,i)=>[i+1,n]),r.mes||1));
-      quando+=fld('Dia',sel('rec.tipoDia',[['dia','Dia do mês'],['util','Dia útil'],['ultimoUtil','Último dia útil']],r.tipoDia||'dia'));
+      quando+=fld('Dia',sel('rec.tipoDia',[['dia','Dia do mês'],['util','Dia útil contando do início'],['utilFim','Dia útil contando do fim']],r.tipoDia==='ultimoUtil'?'utilFim':(r.tipoDia||'dia')));
       if((r.tipoDia||'dia')==='dia')quando+=fld('Dia do mês',inp('rec.dia',r.dia||1,'1 a 31',80));
-      if(r.tipoDia==='util')quando+=fld('Qual dia útil',sel('rec.nUtil',[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n+'º dia útil']),r.nUtil||1))}
-    quando+=fld('A partir de (opcional)',inp('desde',dtBR(d.desde),'DD/MM/AAAA',130))+fld('Até (opcional)',inp('ate',dtBR(d.ate),'DD/MM/AAAA',130))}
+      if(r.tipoDia==='util')quando+=fld('Qual dia útil',sel('rec.nUtil',[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n+'º dia útil']),r.nUtil||1));
+      if(r.tipoDia==='utilFim'||r.tipoDia==='ultimoUtil')quando+=fld('Qual dia útil',sel('rec.nFim',N_FIM,r.tipoDia==='ultimoUtil'?1:(r.nFim||1)))}
+    if(!A)quando+=fld('A partir de (opcional)',inp('desde',dtBR(d.desde),'DD/MM/AAAA',130))+fld('Até (opcional)',inp('ate',dtBR(d.ate),'DD/MM/AAAA',130))}
+  if(A==='pag')quando=fld('Quando','<span class="hint" style="display:block;padding-top:8px">No dia de pagamento de cada prestador (cadastro do prestador ou padrão do sistema).</span>',true);
+  if(A==='contratos')quando=fld('Dias antes do fim da vigência',inp('diasAntes',d.diasAntes||30,'30',90));
+  const ph=A==='pag'?'Campos automáticos: {dia}. Sem {dia} no título, o sistema acrescenta "(dia X)". A lista de prestadores entra na descrição.':A==='contratos'?'Campos automáticos: {contrato}, {cliente}, {fim}, {dias}.':'';
   const pessoas=S.acessos.filter(a=>PERFIL_NOME[a.perfil]);
   const para=`<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:10px;flex-wrap:wrap">${PERFIS.map(([k,l])=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="lemf" data-f="para.perfis" data-v="${k}" ${((d.para||{}).perfis||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div>${pessoas.length?`<div style="display:flex;gap:10px;flex-wrap:wrap" class="small">${pessoas.map(a=>{const pr=nomeDe(a._id);return`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="lemf" data-f="para.pessoas" data-v="${esc(a._id)}" ${((d.para||{}).pessoas||[]).includes(a._id)?'checked':''}> ${esc((pr&&pr.name)||'Pessoa')}</label>`}).join('')}</div>`:''}<span class="hint">Sem nada marcado, o lembrete vale para todos.</span></div>`;
   const vt=(d.vinc||{}).tipo||'';const vOpts=vt==='cliente'?S.clientes.map(c=>[c._id,c.nome]):vt==='contrato'?S.contratos.filter(k=>k.ativo!==false).map(k=>[k._id,k.nome]):vt==='prestador'?S.prestadores.filter(p=>p.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(p=>[p._id,p.nome]):[];
-  return`<section class="panel"><div class="ph"><h2>${id?'Editar lembrete':'Novo lembrete'}</h2></div><div class="pb" style="display:flex;flex-direction:column;gap:14px"><div class="fisgrid">
+  return`<section class="panel"><div class="ph"><h2>${A?'Editar lembrete automático: '+AUTO_NOME[A]:id?'Editar lembrete':'Novo lembrete'}</h2></div><div class="pb" style="display:flex;flex-direction:column;gap:14px"><div class="fisgrid">
     ${fld('Tipo',sel('tipo',[...new Set([...tipos,d.tipo].filter(Boolean))].map(t=>[t,t]),d.tipo))}
-    ${fld('Título',inp('titulo',d.titulo,'ex.: Conferir horas do mês'),true)}
+    ${fld('Título',inp('titulo',d.titulo,'ex.: Conferir horas do mês')+(ph?`<span class="hint">${esc(ph)}</span>`:''),true)}
     ${fld('Descrição (opcional)',inp('desc',d.desc,''),true)}
-    ${fld('Quando',sel('modo',[['unica','Data fixa'],['recorrente','Recorrente']],d.modo))}
+    ${A?'':fld('Quando',sel('modo',[['unica','Data fixa'],['recorrente','Recorrente']],d.modo))}
     ${quando}
     ${fld('Hora',inp('hora',d.hora,'09:00',90,'time'))}
     ${fld('Avisar',sel('antes',LEM_ANTES,d.antes||0))}
-    ${fld('Vincular a (opcional)',sel('vinc.tipo',[['','Nada'],['cliente','Cliente'],['contrato','Contrato'],['prestador','Prestador']],vt))}
-    ${vt?fld(vt==='cliente'?'Cliente':vt==='contrato'?'Contrato':'Prestador',sel('vinc.id',[['','Escolha…'],...vOpts],(d.vinc||{}).id||'')):''}
-    ${fld('Situação',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="ativo" ${d.ativo!==false?'checked':''}> Ativo</label>`)}
+    ${A?'':fld('Vincular a (opcional)',sel('vinc.tipo',[['','Nada'],['cliente','Cliente'],['contrato','Contrato'],['prestador','Prestador']],vt))}
+    ${vt&&!A?fld(vt==='cliente'?'Cliente':vt==='contrato'?'Contrato':'Prestador',sel('vinc.id',[['','Escolha…'],...vOpts],(d.vinc||{}).id||'')):''}
+    ${A?'':fld('Situação',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="ativo" ${d.ativo!==false?'checked':''}> Ativo</label>`)}
     ${fld('Para quem',para,true)}
-  </div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" data-click="lemSalvar">Salvar</button><button class="btn" data-click="lemCancelar">Cancelar</button>${id?`<span class="spacer"></span><button class="btn ghost danger" data-click="ask" data-id="lem:${esc(id)}">Excluir lembrete</button>`:''}</div></div></section>`}
+  </div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" data-click="lemSalvar">Salvar</button><button class="btn" data-click="lemCancelar">Cancelar</button>${A?`<span class="spacer"></span>${autoAjustado(A)?`<button class="btn ghost" data-click="lemRestaurarAuto" data-key="${A}">Restaurar padrão</button>`:''}`:id?`<span class="spacer"></span><button class="btn ghost danger" data-click="ask" data-id="lem:${esc(id)}">Excluir lembrete</button>`:''}</div></div></section>`}
 function vLembretes(){if(!UI.lemVer)UI.lemVer=meuPerfilReal()==='admin'?'todos':'meus';const ed=S.canWrite?'':' disabled';const hoje=hojeLocal();let h='';
   h+=`<div class="toolbar" style="margin-bottom:4px"><button class="btn primary" data-click="lemNovo"${ed}>+ Novo lembrete</button><span class="spacer"></span><div class="subnav" role="radiogroup" aria-label="Mostrar">${[['meus','Meus lembretes'],['todos','Todos']].map(([k,l])=>`<button class="subtab" role="radio" aria-checked="${UI.lemVer===k}" aria-selected="${UI.lemVer===k}" data-click="lemVer" data-key="${k}">${l}</button>`).join('')}</div></div>`;
   h+=lemForm();
@@ -1468,7 +1506,7 @@ function vLembretes(){if(!UI.lemVer)UI.lemVer=meuPerfilReal()==='admin'?'todos':
   const cad=(S.lembretes||[]).filter(l=>!soMeus||lemMeu(l)).sort((a,b)=>String(a.titulo).localeCompare(b.titulo,'pt-BR'));
   h+=`<section class="panel"><div class="ph"><h2>Lembretes cadastrados</h2><span class="sub">${cad.length} ${cad.length===1?'lembrete':'lembretes'}</span></div>${cad.length?`<div class="tw"><table class="t"><thead><tr><th>Tipo</th><th>Lembrete</th><th>Repetição</th><th>Hora</th><th>Para</th><th>Situação</th><th></th></tr></thead><tbody>${cad.map(l=>`<tr${l.ativo===false?' class="inativo"':''}><td><span class="pill accent">${esc(l.tipo||'Outro')}</span></td><td><b>${esc(l.titulo||'')}</b>${l.desc?`<div class="small muted">${esc(l.desc)}</div>`:''}${lemVinc(l)}</td><td class="small">${esc(lemRecTxt(l))}</td><td>${esc(l.hora||'')}</td><td class="small">${esc(lemParaTxt(l))}</td><td>${l.ativo===false?'<span class="pill neutral">pausado</span>':'<span class="pill good">ativo</span>'}</td><td style="text-align:right"><button class="btn small" data-click="lemEditar" data-id="${esc(l._id)}"${ed}>Editar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum lembrete cadastrado. Clique em "+ Novo lembrete".</div>'}</section>`;
   const adm=meuPerfilReal()==='admin'&&!UI.verComo;const c=lemCfg();const EA=adm&&S.canWrite?'':' disabled';
-  h+=`<div class="grid2"><section class="panel"><div class="ph"><h2>Lembretes automáticos</h2><span class="sub">criados a partir do cadastro</span></div><div class="pb" style="display:flex;flex-direction:column;gap:10px">${[['nf','Emissão das notas fiscais','1º dia útil de cada mês, às 9h, para o Financeiro.'],['pag','Pagamento dos prestadores','Um dia antes de cada dia de pagamento cadastrado, para o Financeiro.'],['contratos','Fim de vigência de contrato','30 dias antes do fim de cada contrato ativo, para a Diretoria.']].map(([k,l,dsc])=>`<label class="opt"><input type="checkbox" data-act="lemauto" data-f="${k}" ${c[k]?'checked':''}${EA}><span>${l}<small>${dsc}</small></span></label>`).join('')}<p class="note">${adm?'Só o Administrador liga e desliga.':'Configurado pelo Administrador.'} Dias úteis consideram só sábados e domingos; feriados não são descontados.</p></div></section>
+  h+=`<div class="grid2"><section class="panel"><div class="ph"><h2>Lembretes automáticos</h2><span class="sub">criados a partir do cadastro</span></div><div class="pb" style="display:flex;flex-direction:column;gap:10px">${['nf','pag','contratos'].map(k=>{const a=autoConf(k);const quando=k==='nf'?lemRecTxt({modo:'recorrente',rec:a.rec}):k==='pag'?'No dia de pagamento de cada prestador':`${a.diasAntes||30} dias antes do fim de cada contrato ativo`;const av=+a.antes?`, avisa ${a.antes} ${+a.antes===1?'dia':'dias'} antes`:'';return`<div style="display:flex;gap:10px;align-items:flex-start"><label class="opt" style="flex:1"><input type="checkbox" data-act="lemauto" data-f="${k}" ${c[k]?'checked':''}${EA}><span>${AUTO_NOME[k]}${autoAjustado(k)?' <span class="pill neutral">personalizado</span>':''}<small>${esc(quando)}, às ${esc(a.hora||'')}${av}. Para: ${esc(lemParaTxt(a))}.</small></span></label>${adm?`<button class="btn small ghost" data-click="lemEditarAuto" data-key="${k}"${EA}>Editar</button>`:''}</div>`}).join('')}<p class="note">${adm?'Só o Administrador liga e desliga.':'Configurado pelo Administrador.'} Dias úteis descontam sábados, domingos e os feriados marcados em Configurações → Feriados.</p></div></section>
   <section class="panel"><div class="ph"><h2>Tipos de lembrete</h2></div><div class="pb" style="display:flex;flex-direction:column;gap:12px"><div class="taglist">${(listas().tiposLembrete||[]).map((x,i)=>`<span class="tag">${esc(x)}<button data-click="ask" data-id="lst:tiposLembrete|${i}" aria-label="Remover ${esc(x)}"${ed}>×</button></span>`).join('')}</div><div class="toolbar"><input class="cell txt" id="ntl" placeholder="Novo tipo" aria-label="Novo tipo"${ed}><button class="btn small" data-click="addLista" data-kind="tiposLembrete" data-input="ntl"${ed}>Adicionar</button></div></div></section></div>`;
   return h}
 function lemPainel(){const hoje=hojeLocal();const oc=lemOcorr(addDias(hoje,-60),addDias(hoje,7),true).filter(o=>!o.f&&(o.atras||o.d>=hoje)).slice(0,8);if(!oc.length)return'';
@@ -1479,7 +1517,8 @@ function lemCampo(t){const d=UI.lemDraft;if(!d)return;const f=t.dataset.f;
   if(t.type==='checkbox'){lemSet(d,f,t.checked);render();return}
   let v=t.value;
   if(f==='data'||f==='desde'||f==='ate'){if(!v.trim()){if(f!=='data')delete d[f];render();return}const iso=dtISO(v);if(!iso){toast('Data inválida. Use DD/MM/AAAA.');render();return}v=iso.slice(0,10)}
-  if(['antes','rec.dia','rec.mes','rec.nUtil'].includes(f))v=+v||0;
+  if(['antes','rec.dia','rec.mes','rec.nUtil','rec.nFim','diasAntes'].includes(f))v=+v||0;
+  if(f==='diasAntes'&&(v<1||v>365)){toast('Informe entre 1 e 365 dias.');render();return}
   if(f==='rec.dia'&&(v<1||v>31)){toast('Informe um dia entre 1 e 31.');render();return}
   if(f==='vinc.tipo')d.vinc={tipo:v};
   else lemSet(d,f,v);
@@ -1523,6 +1562,7 @@ document.addEventListener('change',e=>{
   if(t.id==='conv-perfil'){UI.convPerfil=t.value;return}
   if(t.id==='verComo'){setVerComo(t.value);return}
   if(t.dataset&&t.dataset.act==='lemf'){lemCampo(t);return}
+  if(t.dataset&&t.dataset.act==='ferConta'){const k=t.dataset.key,v=t.checked;salvarFer(c=>{c.marcados=c.marcados||{};c.marcados[k]=v});toast(v?'Dia marcado como feriado.':'Dia passa a contar como dia útil.');return}
   if(t.dataset&&t.dataset.act==='lemauto'){if(!S.canWrite||meuPerfil()!=='admin'){render();return}const cur=clone(S.lemCfg||{});cur.auto=Object.assign({},lemCfg(),{[t.dataset.f]:t.checked});S.lemCfg=cur;render();setDoc('config/lembretes',cur);toast(t.checked?'Lembrete automático ligado.':'Lembrete automático desligado.');return}
   if(t.dataset&&t.dataset.act==='menu'){if(!S.canWrite||meuPerfil()!=='admin'){toast('Só o Administrador altera menus e abas.');render();return}const[pf,key]=t.dataset.f.split('|');const v=t.value;const cur=clone(S.menus||{});const o=new Set(((cur[pf]||{}).ocultos)||[]),l=new Set(((cur[pf]||{}).leitura)||[]);o.delete(key);l.delete(key);if(v==='oculto')o.add(key);else if(v==='ver')l.add(key);cur[pf]={ocultos:[...o].sort(),leitura:[...l].sort()};S.menus=cur;render();setDoc('perfis/menus',cur);toast(`${PERFIL_NOME[pf]}: ${v==='oculto'?'oculto':v==='ver'?'só visualizar':'pode editar'}.`);return}
   if(t.id==='relSortSel'){UI.relSort=UI.relSort||{};if(t.value)UI.relSort[UI.rel]={col:t.value,dir:(UI.relSort[UI.rel]||{}).dir||'asc'};else delete UI.relSort[UI.rel];saveUI();render();return}
@@ -1616,14 +1656,21 @@ function doAction(a,d){
     case'liberar':{const sel=document.getElementById('sp-'+d.id);const pf=sel&&sel.value;if(!PERFIL_NOME[pf])break;patch('acessos',d.id,o=>Object.assign(o,{perfil:pf,desde:new Date().toISOString(),por:S.me.id}),true);remove('solicitacoes',d.id);toast(`Acesso liberado como ${PERFIL_NOME[pf]}.`);break}
     case'recusar':remove('solicitacoes',d.id);toast('Pedido recusado.');break;
     case'lemVer':UI.lemVer=d.key;render();break;
-    case'lemNovo':if(!S.canWrite)break;UI.lemEdit=null;UI.lemDraft=lemNovo();render();window.scrollTo({top:0});setTimeout(()=>{const el=document.getElementById('lf-titulo');if(el)el.focus()},60);break;
-    case'lemEditar':{if(!S.canWrite)break;const l=(S.lembretes||[]).find(x=>x._id===d.id);if(!l)break;UI.lemEdit=l._id;const c=clone(l);delete c._id;UI.lemDraft=Object.assign(lemNovo(),c,{rec:Object.assign(lemNovo().rec,c.rec||{}),para:Object.assign({perfis:[],pessoas:[]},c.para||{})});render();window.scrollTo({top:0});break}
-    case'lemCancelar':UI.lemDraft=null;UI.lemEdit=null;render();break;
+    case'ferAno':UI.ferAno=+d.key;render();break;
+    case'addFeriado':{const di=document.getElementById('ferData'),ni=document.getElementById('ferNome'),an=document.getElementById('ferAnual');const iso=dtISO(di.value);const nome=ni.value.trim();if(!iso){toast('Informe a data no formato DD/MM/AAAA.');break}if(!nome){toast('Informe o nome do feriado.');break}const data=iso.slice(0,10);UI.ferAno=+data.slice(0,4);salvarFer(c=>{c.extras=(c.extras||[]).concat([{id:newId('fer-'),data,nome,anual:!!an.checked}])});toast('Feriado incluído.');break}
+    case'delFeriado':UI.confirm=null;salvarFer(c=>{c.extras=(c.extras||[]).filter(x=>x.id!==d.id)});toast('Feriado removido.');break;
+    case'lemNovo':if(!S.canWrite)break;UI.lemEdit=null;UI.lemAuto=null;UI.lemDraft=lemNovo();render();window.scrollTo({top:0});setTimeout(()=>{const el=document.getElementById('lf-titulo');if(el)el.focus()},60);break;
+    case'lemEditar':{if(!S.canWrite)break;const l=(S.lembretes||[]).find(x=>x._id===d.id);if(!l)break;UI.lemEdit=l._id;UI.lemAuto=null;const c=clone(l);delete c._id;UI.lemDraft=Object.assign(lemNovo(),c,{rec:Object.assign(lemNovo().rec,c.rec||{}),para:Object.assign({perfis:[],pessoas:[]},c.para||{})});render();window.scrollTo({top:0});break}
+    case'lemCancelar':UI.lemDraft=null;UI.lemEdit=null;UI.lemAuto=null;render();break;
+    case'lemEditarAuto':{if(!S.canWrite||meuPerfilReal()!=='admin'||UI.verComo)break;const k=d.key;const a=autoConf(k);UI.lemEdit=null;UI.lemAuto=k;UI.lemDraft=Object.assign(lemNovo(),a,{modo:'recorrente',rec:Object.assign(lemNovo().rec,a.rec||{}),para:Object.assign({perfis:[],pessoas:[]},a.para||{})});UI.tab='lembretes';render();window.scrollTo({top:0});break}
+    case'lemRestaurarAuto':{if(!S.canWrite||meuPerfil()!=='admin')break;const cur=clone(S.lemCfg||{});if(cur.ajustes)delete cur.ajustes[d.key];S.lemCfg=cur;setDoc('config/lembretes',cur);UI.lemDraft=null;UI.lemAuto=null;toast('Lembrete automático voltou ao padrão.');render();break}
     case'lemSalvar':{if(!S.canWrite)break;const dr=UI.lemDraft;if(!dr)break;const vt=document.getElementById('lf-titulo');if(vt&&vt.value.trim()!==dr.titulo)dr.titulo=vt.value.trim();
       if(!String(dr.titulo||'').trim()){toast('Informe o título do lembrete.');break}
       if(dr.modo!=='recorrente'&&!dr.data){toast('Informe a data.');break}
       if(dr.modo==='recorrente'&&(dr.rec||{}).freq==='semanal'&&!((dr.rec||{}).dias||[]).length){toast('Escolha pelo menos um dia da semana.');break}
       if(!/^\d{2}:\d{2}$/.test(dr.hora||'')){toast('Informe a hora, por exemplo 09:00.');break}
+      if(UI.lemAuto){const k=UI.lemAuto;if(meuPerfil()!=='admin')break;const aj={};for(const f of AUTO_CAMPOS[k])if(dr[f]!=null)aj[f]=clone(dr[f]);if(k==='nf'){aj.rec=clone(dr.rec);delete aj.rec.dias;if(aj.rec.freq!=='anual')delete aj.rec.mes}const cur=clone(S.lemCfg||{});cur.ajustes=Object.assign({},cur.ajustes||{},{[k]:aj});cur.auto=lemCfg();S.lemCfg=cur;setDoc('config/lembretes',cur);UI.lemDraft=null;UI.lemAuto=null;toast('Lembrete automático atualizado.');render();break}
+      if(!UI.lemEdit&&dr.modo==='recorrente'&&!dr.desde)dr.desde=hojeLocal();
       const id=UI.lemEdit||newId('lem-');const body=clone(dr);if(body.modo!=='recorrente')delete body.rec;else delete body.data;body.atualizadoEm=new Date().toISOString();body.por=S.me&&S.me.id;
       patch('lembretes',id,o=>{for(const k of Object.keys(o))if(k!=='_id')delete o[k];Object.assign(o,body)},true);UI.lemDraft=null;UI.lemEdit=null;toast('Lembrete salvo.');render();break}
     case'lemConcluir':{if(!S.canWrite)break;const fid=d.id.replace(/[^A-Za-z0-9_-]/g,'_')+'__'+d.key;patch('lembretes_feitos',fid,o=>Object.assign(o,{lembrete:d.id,data:d.key,por:S.me&&S.me.id,em:new Date().toISOString()}),true);toast('Lembrete concluído.');break}
@@ -1758,6 +1805,7 @@ function pedirConfirmacao(d){const raw=String(d.id||'');const ix=raw.indexOf(':'
       case'ld':{const p=prestD(a1);const x=lideresP(p)[+a2]||{};m={acao:'delLider',d:{id:a1,i:a2},titulo:'Remover líder',msg:`Deseja remover ${x.nome||'este líder'} da lista de líderes de ${p?p.nome:''}? A remoção só é gravada ao clicar em Salvar alterações.`};break}
       case'pcc':{const p=prestD(a1);const x=p?ccSplitP(p)[+a2]:null;m={acao:'delPCC',d:{id:a1,i:a2},titulo:'Remover centro de custo',msg:`Deseja remover ${x?ccNome(x.cc):'este centro de custo'} de ${p?p.nome:''}? Os meses abertos a partir de ${ymLabel(curYM())} são atualizados; meses passados e fechados não mudam.`};break}
       case'pc':{const p=prestD(a1);const h=p?cliHist(p):[];const x=h[+a2];const c=x&&cliById(x.cliente);m={acao:'delPcli',d:{id:a1,i:a2},titulo:'Remover registro de cliente',msg:`Deseja remover o registro de ${c?c.nome:'cliente'} do histórico de ${p?p.nome:''}?`};break}
+    case'fer':{const f=(ferCfg().extras||[]).find(x=>x.id===id);m={acao:'delFeriado',d:{id},titulo:'Remover feriado',msg:`Deseja remover o feriado "${f?f.nome:''}"?`};break}
     case'lem':{const l=(S.lembretes||[]).find(x=>x._id===id);m={acao:'delLem',d:{id},titulo:'Excluir lembrete',msg:`Deseja excluir o lembrete "${l?l.titulo:''}"? As conclusões já registradas ficam no histórico.`};break}
     case'sol':{const pr=nomeDe(id);m={acao:'recusar',d:{id},titulo:'Recusar pedido de acesso',msg:`Deseja recusar o pedido de acesso de ${(pr&&pr.name)||'esta pessoa'}?`};break}
   }
@@ -1792,6 +1840,7 @@ async function start(){
   db.doc('config/listas').onSnapshot(d=>{S.listas=d.exists?Object.assign({},d.data()):null;AUD.srv['config/listas']=clone(S.listas);S.loaded.config=true;render()},onErr);
   db.doc('config/sistema').onSnapshot(d=>{S.sis=d.exists?Object.assign({},d.data()):null;AUD.srv['config/sistema']=clone(S.sis);S.loaded.sistema=true;render()},onErr);
   ['clientes','vagas','prestadores','meses','acessos','solicitacoes','mercado','centros','notas','contratos','mesnotas','lembretes','lembretes_feitos'].forEach(coll);
+  db.doc('config/feriados').onSnapshot(d=>{S.feriados=d.exists?Object.assign({},d.data()):null;_ferMemo={};render()},onErr);
   db.doc('config/lembretes').onSnapshot(d=>{S.lemCfg=d.exists?Object.assign({},d.data()):null;render()},onErr);
   db.doc('config/fiscal').onSnapshot(d=>{S.fiscal=d.exists?Object.assign({},d.data()):null;AUD.srv['config/fiscal']=clone(S.fiscal);S.loaded.fiscal=true;render()},onErr);
   db.doc('config/mercado').onSnapshot(d=>{S.mercInfo=d.exists?Object.assign({},d.data()):null;S.loaded.mercInfo=true;render()},onErr);
