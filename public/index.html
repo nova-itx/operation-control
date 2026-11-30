@@ -265,7 +265,7 @@ function menuNivel(pf,key){return menuOcultos(pf).includes(key)?'oculto':menuLei
 function tabOk(k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('tab:'+k)}
 function subOk(t,k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('sub:'+t+'.'+k)}
 const subsOk=t=>SUBS[t].filter(([k])=>subOk(t,k));
-const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['fiscal','Lançamento Fiscal'],['lembretes','Lembretes'],['relatorios','Relatórios'],['config','Configurações'],['acessos','Acessos'],['auditoria','Auditoria']];
+const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['notasprest','Notas dos Prestadores'],['fiscal','Lançamento Fiscal'],['lembretes','Lembretes'],['relatorios','Relatórios'],['config','Configurações'],['acessos','Acessos'],['auditoria','Auditoria']];
 const STATUS={aberto:['Aberto','neutral'],conferindo:['Em conferência','warn'],fechado:['Fechado','good']};
 const CONTRATOS=['PJ','CLT','Estágio'];
 const DEF_SIS={arred:{tipo:'nenhum',casas:2},pctCasas:1,cartoes:'abreviado',padraoImposto:0.0815,padraoMeta:0.25,padraoContrato:'PJ',receitaNovoMes:'anterior',situacaoNovoMes:'aberto',diaPagamento:10};
@@ -448,12 +448,12 @@ const AUD_DOCS={'config/fiscal':'Informações fiscais','config/listas':'Listas 
 const AUD_COLL={mesnotas:'Anotação do mês',contratos:'Contrato',prestadores:'Prestador',vagas:'Vaga',clientes:'Cliente',centros:'Centro de custo',meses:'Mês',acessos:'Acesso de usuário',solicitacoes:'Pedido de acesso',relnotas:'Nota de relatório',mercado:'Tabela de mercado'};
 const AUD_CAMPOS={auditoriaAtiva:'Auditoria ativada',limiteMuito:'Limite de muito acima/abaixo do mercado',regras:'Regras (nome e cor)',status:'Situação do mês',imposto:'Impostos %',notas:'Anotações do mês',receitas:'Receita',alocacoes:'Prestadores do mês',meta:'Meta de margem %',perfil:'Perfil',texto:'Texto',codigo:'Código',responsavel:'Responsável',orcamento:'Orçamento mensal',arred:'Arredondamento',ordem:'Ordem'};
 function agoraSeg(){const d=new Date();return agoraLocal()+':'+String(d.getSeconds()).padStart(2,'0')}
-function audVal(k,v){if(v==null||v==='')return'(vazio)';if(typeof v==='boolean')return v?'Sim':'Não';if(k==='cliente')return(cliById(v)||{}).nome||String(v);if(k==='vaga'||k==='vagaPagadora')return vagaPagTxt(v)||String(v);if(k==='contratoPagador')return ktPagTxt(v)||String(v);if(k==='centroCusto')return ccNome(v);if(/^(entrada|saida|ultimoAumento|pagoEm)$/.test(k))return dtBR(v);if(k==='centros'&&Array.isArray(v))return ccTxtL(v);if(typeof v==='number')return v.toLocaleString('pt-BR',{maximumFractionDigits:4});if(typeof v==='object'){const j=JSON.stringify(v);return j.length>90?j.slice(0,87)+'...':j}const t=String(v);return t.length>90?t.slice(0,87)+'...':t}
+function audVal(k,v){if(v==null||v==='')return'(vazio)';if(typeof v==='boolean')return v?'Sim':'Não';if(k==='cliente')return(cliById(v)||{}).nome||String(v);if(k==='vaga'||k==='vagaPagadora')return vagaPagTxt(v)||String(v);if(k==='contratoPagador')return ktPagTxt(v)||String(v);if(k==='centroCusto')return ccNome(v);if(/^(entrada|saida|ultimoAumento|pagoEm|nfEm)$/.test(k))return dtBR(v);if(k==='centros'&&Array.isArray(v))return ccTxtL(v);if(typeof v==='number')return v.toLocaleString('pt-BR',{maximumFractionDigits:4});if(typeof v==='object'){const j=JSON.stringify(v);return j.length>90?j.slice(0,87)+'...':j}const t=String(v);return t.length>90?t.slice(0,87)+'...':t}
 function audNome(k,coll){return(coll==='vagas'&&VAGA_NOME[k])||(ROW_NOMES[coll]&&ROW_NOMES[coll][k])||CAMPO_NOME[k]||AUD_CAMPOS[k]||k}
 function audRotulo(coll,id,o){o=o||{};if(coll==='prestadores'||coll==='clientes')return o.nome||id;if(coll==='vagas')return(o.nome||id)+(o.cliente?' · '+((cliById(o.cliente)||{}).nome||''):'');if(coll==='centros')return[o.codigo,o.nome].filter(Boolean).join(' · ')||id;if(coll==='meses')return((cliById(o.cliente)||{}).nome||o.cliente||'')+' · '+(o.mes?ymLabel(o.mes):id);if(coll==='acessos')return(S.names&&S.names[id])||id;return id}
 function audDif(coll,a,b){a=a||{};b=b||{};const out=[];const ign=['_id','alteradoEm','alteradoPor','atualizado'];
   for(const k of [...new Set([...Object.keys(a),...Object.keys(b)])]){if(ign.includes(k))continue;const x=a[k],y=b[k];if(JSON.stringify(x)===JSON.stringify(y))continue;
-    if(coll==='meses'&&k==='alocacoes'){const ma=new Map((x||[]).map(z=>[z.id,z])),mb=new Map((y||[]).map(z=>[z.id,z]));for(const[id,z]of mb){const w=ma.get(id);if(!w){out.push({c:'Prestador incluído no mês',de:'',para:z.nome+' · '+audVal('custo',z.custo)});continue}for(const f of [...new Set([...Object.keys(w),...Object.keys(z)])]){if(JSON.stringify(w[f])===JSON.stringify(z[f]))continue;out.push({c:`${({custo:'Custo',vaga:'Vaga',obs:'Observação',nf:'Nº da NF',nfStatus:'NF',pagoEm:'Pago em',centroCusto:'Centro de custo',centros:'Centros de custo'})[f]||f} de ${z.nome}`,de:audVal(f,w[f]),para:audVal(f,z[f])})}}for(const[id,w]of ma)if(!mb.has(id))out.push({c:'Prestador removido do mês',de:w.nome+' · '+audVal('custo',w.custo),para:''});continue}
+    if(coll==='meses'&&k==='alocacoes'){const ma=new Map((x||[]).map(z=>[z.id,z])),mb=new Map((y||[]).map(z=>[z.id,z]));for(const[id,z]of mb){const w=ma.get(id);if(!w){out.push({c:'Prestador incluído no mês',de:'',para:z.nome+' · '+audVal('custo',z.custo)});continue}for(const f of [...new Set([...Object.keys(w),...Object.keys(z)])]){if(JSON.stringify(w[f])===JSON.stringify(z[f]))continue;out.push({c:`${({custo:'Custo',vaga:'Vaga',obs:'Observação',nf:'Nº da NF',nfStatus:'NF',nfValor:'Valor da NF',nfEm:'NF recebida em',pagoEm:'Pago em',centroCusto:'Centro de custo',centros:'Centros de custo'})[f]||f} de ${z.nome}`,de:audVal(f,w[f]),para:audVal(f,z[f])})}}for(const[id,w]of ma)if(!mb.has(id))out.push({c:'Prestador removido do mês',de:w.nome+' · '+audVal('custo',w.custo),para:''});continue}
     if(coll==='meses'&&k==='receitas'){const xa=x||{},yb=y||{};for(const v of [...new Set([...Object.keys(xa),...Object.keys(yb)])])if(xa[v]!==yb[v])out.push({c:'Receita de '+((vagaById(v)||{}).nome||v),de:audVal('receita',xa[v]),para:audVal('receita',yb[v])});continue}
     if(x&&y&&typeof x==='object'&&typeof y==='object'&&!Array.isArray(x)&&!Array.isArray(y)){for(const f of [...new Set([...Object.keys(x),...Object.keys(y)])])if(JSON.stringify(x[f])!==JSON.stringify(y[f]))out.push({c:audNome(k)+' · '+(PERFIL_NOME&&PERFIL_NOME[f]||audNome(f)),de:audVal(f,x[f]),para:audVal(f,y[f])});continue}
     out.push({c:audNome(k,coll),de:audVal(k,x),para:audVal(k,y)})}
@@ -1606,7 +1606,7 @@ function vComunicados(){comStatusCarregar();const c=comCfg();const adm=meuPerfil
     ${fld('Resumo',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="com" data-f="resumo" ${c.resumo?'checked':''}${EA}> no dia útil seguinte ao prazo</label>`)}
     ${fld('Resumo vai para',inp('resumoPara',c.resumoPara,0,'e-mails separados por vírgula'),true)}
     ${fld('Remetente',inp('remetente',c.remetente,280,'financeiro@novaitx.com.br'))}
-  </div><p class="note">O envio acontece entre o horário escolhido e alguns minutos depois. Os dias úteis descontam fins de semana e os feriados marcados em Configurações → Feriados. "Pendente" é quem não tem a NF marcada como Recebida em Relatórios → Pagamento dos prestadores.</p></div></section>`;
+  </div><p class="note">O envio acontece entre o horário escolhido e alguns minutos depois. Os dias úteis descontam fins de semana e os feriados marcados em Configurações → Feriados. "Pendente" é quem não tem a NF marcada como recebida em Notas dos Prestadores.</p></div></section>`;
   const amostra=pessoas.find(p=>p.valor>0)||pessoas[0]||{nome:'Prestador Exemplo',valor:0};
   const bloco=(e,t)=>{const m=comMontar(c[e],amostra,k,d);return`<div style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:14px">${t}</h3>${fld('Assunto',inp(e+'.assunto',c[e].assunto),true)}<div class="field wide"><label>Mensagem</label><textarea class="cell txt" data-act="com" data-f="${e}.corpo" rows="9" style="width:100%;font:inherit;resize:vertical"${EA}>${esc(c[e].corpo)}</textarea></div><div class="small muted">Prévia com ${esc(amostra.nome)}:</div><div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg,#f7f8fb);font-size:13px"><b>${esc(m.assunto)}</b><div style="white-space:pre-wrap;margin-top:6px">${esc(m.corpo)}</div></div></div>`};
   h+=`<section class="panel"><div class="ph"><h2>Mensagens</h2><span class="sub">campos automáticos: {nome}, {nome_completo}, {razao}, {mes}, {prazo}, {dia_semana}, {valor}, {valor_linha}</span></div><div class="pb"><div class="grid2">${bloco('aviso','Aviso')}${bloco('ultimo','Último aviso')}</div>${adm?`<div style="margin-top:10px"><button class="btn small ghost" data-click="comPadraoTexto"${EA}>Voltar aos textos padrão</button></div>`:''}</div></section>`;
@@ -1623,6 +1623,50 @@ function comCampo(t){const f=t.dataset.f;let v=t.type==='checkbox'?t.checked:t.v
   if(f==='resumoPara'&&String(v).split(/[;,\s]+/).filter(Boolean).some(e=>!emailOk(e))){toast('Confira os e-mails do resumo.');render();return}
   if(typeof v==='string')v=f.endsWith('.corpo')?v:v.trim();
   comSalvar(c=>lemSet(c,f,v));toast('Comunicado atualizado.')}
+
+/* ---------- notas dos prestadores (conferência das NFs recebidas) ---------- */
+/* grava nos mesmos campos das alocações do Lançamento Mensal (nf, nfStatus, nfValor, nfEm, nfObs),
+   que também aparecem no relatório Pagamento dos prestadores e são usados pelos comunicados */
+function npLinhas(k){const docs=S.meses.filter(m=>m._id.endsWith('__'+k));const por=new Map();
+  for(const d of docs)for(const a of d.alocacoes||[]){if(!a.prestador)continue;if(!por.has(a.prestador))por.set(a.prestador,[]);por.get(a.prestador).push({d,a})}
+  const ids=new Set([...S.prestadores.filter(p=>p.ativo!==false).map(p=>p._id),...por.keys()]);
+  return[...ids].map(id=>{const p=prestById(id)||{_id:id,nome:'(prestador removido)'};const al=por.get(id)||[];const as=al.map(x=>x.a);
+    const esperado=r2(as.reduce((s,a)=>s+(+a.custo||0),0));const rec=as.length>0&&as.every(a=>a.nfStatus==='recebida');const parc=!rec&&as.some(a=>a.nfStatus==='recebida');
+    const pega=f=>{const x=as.find(a=>a[f]!=null&&a[f]!=='');return x?x[f]:''};
+    const clis=[...new Set(al.map(x=>(cliById(x.d.cliente)||{}).nome).filter(Boolean))];
+    return{p,al,esperado,rec,parc,nf:pega('nf'),valor:pega('nfValor'),em:pega('nfEm'),obs:pega('nfObs'),clis,semLanc:!as.length}}).sort((a,b)=>String(a.p.nome).localeCompare(b.p.nome,'pt-BR'))}
+function npSet(k,pid,mut){if(!S.canWrite){toast('Seu perfil só visualiza esta tela.');render();return}const docs=S.meses.filter(m=>m._id.endsWith('__'+k)&&(m.alocacoes||[]).some(a=>a.prestador===pid));
+  if(!docs.length){toast('Esse prestador não tem lançamento neste mês. Lance o mês em Lançamento Mensal primeiro.');render();return}
+  for(const d of docs)patch('meses',d._id,m=>{for(const a of m.alocacoes||[])if(a.prestador===pid)mut(a)})}
+function npMesOps(k){const set=new Set(S.meses.map(m=>m.mes).filter(Boolean));const h=hojeLocal().slice(0,7);[ymShift(h,-1),h,ymShift(h,1),k].forEach(x=>set.add(x));return[...set].sort().reverse()}
+function vNotasPrest(){const k=UI.npMes||hojeLocal().slice(0,7);const ed=S.canWrite?'':' disabled';const L=npLinhas(k);const com=comDatas(k);const hoje=hojeLocal();
+  const comL=L.filter(x=>!x.semLanc);const rec=comL.filter(x=>x.rec),pend=comL.filter(x=>!x.rec);const vRec=r2(rec.reduce((s,x)=>s+(+x.valor||x.esperado),0)),vEsp=r2(comL.reduce((s,x)=>s+x.esperado,0));
+  const env=new Map((S.comunicados||[]).filter(x=>x.mes===k&&x.status==='enviado').map(x=>[x._id,x]));
+  const filtro=UI.npFiltro||'todas';const busca=(UI.npBusca||'').toLowerCase();
+  const vis=L.filter(x=>(filtro==='todas'||(filtro==='pendentes'?!x.rec:x.rec))&&(!busca||String(x.p.nome).toLowerCase().includes(busca)));
+  let diasU='';if(com&&com.prazo){if(com.prazo<hoje)diasU='prazo encerrado';else if(com.prazo===hoje)diasU='é hoje';else{let n=0,x=hoje;while(x<com.prazo){x=addDias(x,1);if(util(dObj(x)))n++}diasU=`${n} ${n===1?'dia útil':'dias úteis'}`}}
+  let h=`<section class="panel"><div class="ph"><h2>Notas dos Prestadores</h2><span class="sub">conferência das notas fiscais recebidas no mês</span></div><div class="pb" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div class="field"><label for="npMes">Competência</label><select class="cell" id="npMes" style="min-width:150px">${npMesOps(k).map(x=>`<option value="${x}"${x===k?' selected':''}>${ymLabel(x)}</option>`).join('')}</select></div>
+    <div class="subnav" role="radiogroup" aria-label="Mostrar">${[['todas','Todas'],['pendentes','Pendentes'],['recebidas','Recebidas']].map(([a,b])=>`<button class="subtab" role="radio" aria-checked="${filtro===a}" aria-selected="${filtro===a}" data-click="npFiltro" data-key="${a}">${b}</button>`).join('')}</div>
+    <input class="cell txt" id="npBusca" placeholder="Buscar prestador" value="${esc(UI.npBusca||'')}" style="min-width:200px" aria-label="Buscar prestador"></div>
+    <div class="kpis"><div class="kpi"><span class="eyebrow">Recebidas</span><span class="v">${rec.length} de ${comL.length}</span><span class="n">${brl(vRec)} de ${brl(vEsp)}</span></div><div class="kpi"><span class="eyebrow">Pendentes</span><span class="v" style="${pend.length?'color:var(--warn)':''}">${pend.length}</span><span class="n">${pend.length?esc(pend.slice(0,3).map(x=>x.p.nome.split(' ')[0]).join(', '))+(pend.length>3?'…':''):'nenhuma'}</span></div><div class="kpi"><span class="eyebrow">Prazo de envio</span><span class="v">${com&&com.prazo?dtBR(com.prazo):'·'}</span><span class="n">${esc(diasU)}</span></div>${L.some(x=>x.semLanc)?`<div class="kpi"><span class="eyebrow">Sem lançamento</span><span class="v">${L.filter(x=>x.semLanc).length}</span><span class="n">ativos sem ${ymLabel(k)} lançado</span></div>`:''}</div>
+  </div></section>`;
+  const st=(x)=>x.semLanc?'<span class="pill neutral">sem lançamento</span>':x.rec?'<span class="pill good">recebida</span>':x.parc?'<span class="pill warn">parcial</span>':'<span class="pill warn">pendente</span>';
+  const comTxt=x=>{const a=env.get(`${k}__aviso__${x.p._id}`),u=env.get(`${k}__ultimo__${x.p._id}`);return[a?`<span title="${esc(fmtData(a.em))}">aviso</span>`:'',u?`<span title="${esc(fmtData(u.em))}">último aviso</span>`:''].filter(Boolean).join(' · ')||'<span class="muted">·</span>'};
+  h+=`<section class="panel"><div class="tw"><table class="t"><thead><tr><th>Prestador</th><th class="num">Valor esperado</th><th>Nº da NF</th><th class="num">Valor da NF</th><th>Recebida em</th><th>Situação</th><th>Comunicados</th><th></th></tr></thead><tbody>${vis.map(x=>{const id=x.p._id;const dis=x.semLanc?' disabled':ed;const dif=x.valor!==''&&x.valor!=null&&Math.abs(+x.valor-x.esperado)>=0.005;
+    return`<tr${x.semLanc?' style="opacity:.6"':''}><td><div class="who"><span>${esc(x.p.nome)}</span>${x.p.razao?`<small>${esc(x.p.razao)}</small>`:''}${x.clis.length?`<small>${esc(x.clis.join(', '))}</small>`:''}</div></td>
+    <td class="num">${x.semLanc?'<span class="muted">·</span>':num2(x.esperado)}</td>
+    <td><input class="cell txt" style="width:100px;min-width:100px" data-act="np" data-p="${esc(id)}" data-f="nf" value="${esc(x.nf||'')}" placeholder="nº" aria-label="Número da NF de ${esc(x.p.nome)}"${dis}></td>
+    <td class="num"><input class="cell" style="width:120px;min-width:120px;text-align:right" data-act="np" data-p="${esc(id)}" data-f="nfValor" value="${x.valor!==''&&x.valor!=null?esc(nf2.format(+x.valor)):''}" placeholder="${x.semLanc?'':esc(nf2.format(x.esperado))}" inputmode="decimal" aria-label="Valor da NF de ${esc(x.p.nome)}"${dis}>${dif?`<div class="small" style="color:var(--bad)">${+x.valor>x.esperado?'+':''}${num2(r2(+x.valor-x.esperado))} do esperado</div>`:''}</td>
+    <td><input class="cell txt dt" style="width:120px;min-width:120px" maxlength="10" inputmode="numeric" data-act="np" data-p="${esc(id)}" data-f="nfEm" value="${esc(x.em?dtBR(x.em):'')}" placeholder="DD/MM/AAAA" aria-label="Data de recebimento da NF de ${esc(x.p.nome)}"${dis}></td>
+    <td>${st(x)}</td><td class="small">${comTxt(x)}</td>
+    <td style="text-align:right;white-space:nowrap">${x.semLanc?'':x.rec?`<button class="btn small ghost" data-click="npPend" data-id="${esc(id)}"${ed}>Voltar para pendente</button>`:`<button class="btn small" data-click="npRec" data-id="${esc(id)}"${ed}>Recebida hoje</button>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">Nenhum prestador ${filtro==='pendentes'?'pendente':filtro==='recebidas'?'com nota recebida':''} nesta competência.</td></tr>`}</tbody></table></div>
+  <div class="pb"><p class="note" style="max-width:110ch">A marcação vale para todas as alocações do prestador no mês e aparece também em Relatórios → Pagamento dos prestadores. Os comunicados por e-mail usam esta tela: o último aviso vai só para quem está pendente aqui. Prestadores sem lançamento no mês não podem ser marcados; lance o mês em Lançamento Mensal.</p></div></section>`;
+  return h}
+function npCampo(t){const k=UI.npMes||hojeLocal().slice(0,7);const pid=t.dataset.p,f=t.dataset.f;let v=t.value.trim();
+  if(f==='nfValor'){if(v===''){npSet(k,pid,a=>{delete a.nfValor});return}const n=parseBR(v);if(n==null){toast('Valor inválido.');render();return}npSet(k,pid,a=>{a.nfValor=r2(n)});return}
+  if(f==='nfEm'){if(v===''){npSet(k,pid,a=>{delete a.nfEm});return}const iso=dtISO(v);if(!iso){toast('Data inválida. Use DD/MM/AAAA.');render();return}npSet(k,pid,a=>{a.nfEm=iso.slice(0,10);a.nfStatus='recebida'});toast('Nota marcada como recebida.');return}
+  if(f==='nf'){npSet(k,pid,a=>{if(v)a.nf=v;else delete a.nf});return}}
 
 /* ---------- render ---------- */
 function allLoaded(){return Object.values(S.loaded).every(Boolean)}
@@ -1646,7 +1690,7 @@ function render(){
   else if(S.dbState!=='none'&&(!S.me||!S.me.id))h+=`<section class="panel"><div class="empty"><p><b>Não foi possível identificar quem está acessando.</b></p><p>Saia e entre de novo com a sua conta Microsoft da Nova ITX.</p></div></section>`;
   else if(S.dbState!=='none'&&!pf){h+=`<section class="panel"><div class="empty" style="max-width:560px;margin:0 auto"><p><b>Seu acesso ainda não foi liberado.</b></p><p>Você entrou como ${esc(S.me.name||'usuário sem nome')}. ${S.reqOk?'Seu pedido foi enviado aos administradores.':'Peça a um administrador do sistema para liberar seu perfil.'} Quando o perfil for liberado, esta página atualiza sozinha.</p></div></section>`;pedirAcesso()}
   else if(S.dbState!=='none'&&!S.clientes.length&&!(UI.tab==='cadastro'&&UI.cadSub==='clientes')&&UI.tab!=='config'&&UI.tab!=='acessos'&&UI.tab!=='relatorios')h+=`<section class="panel"><div class="empty"><p><b>Nenhum cliente cadastrado ainda.</b></p><p>Comece em Controle Operacional > Clientes, depois cadastre as vagas e os prestadores e crie o primeiro mês.</p>${P('editar_clientes')?'<button class="btn primary" data-click="tab" data-key="clientes">Cadastrar cliente</button>':''}</div></section>`;
-  else h+=({painel:vPainel,mes:vMes,prestadores:vCadastro,cadastro:vCadastro,vagas:vCadastro,clientes:vClientes,config:vConfig,acessos:vAcessos,lembretes:vLembretes,relatorios:vRelatorios,auditoria:vAuditoria,fiscal:vFiscal}[UI.tab]||vPainel)();
+  else h+=({painel:vPainel,mes:vMes,notasprest:vNotasPrest,prestadores:vCadastro,cadastro:vCadastro,vagas:vCadastro,clientes:vClientes,config:vConfig,acessos:vAcessos,lembretes:vLembretes,relatorios:vRelatorios,auditoria:vAuditoria,fiscal:vFiscal}[UI.tab]||vPainel)();
   app.innerHTML=h;
   if(keep){const el=document.getElementById(keep.id);if(el){if(keep.dirty){el.value=keep.val;el.dataset.dirty='1'}el.focus({preventScroll:true});try{if(el.setSelectionRange&&keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
 }
@@ -1662,6 +1706,9 @@ document.addEventListener('change',e=>{
   if(t.id==='conv-perfil'){UI.convPerfil=t.value;return}
   if(t.id==='verComo'){setVerComo(t.value);return}
   if(t.dataset&&t.dataset.act==='lemf'){lemCampo(t);return}
+  if(t.id==='npMes'){UI.npMes=t.value;render();return}
+  if(t.id==='npBusca'){UI.npBusca=t.value;render();return}
+  if(t.dataset&&t.dataset.act==='np'){npCampo(t);return}
   if(t.dataset&&t.dataset.act==='com'){comCampo(t);return}
   if(t.dataset&&t.dataset.act==='comExcTodos'){const on=t.checked;const ids=comPessoas(UI.comMes||hojeLocal().slice(0,7)).map(p=>p.id);comSalvar(c=>{const s=new Set(c.excluidos||[]);ids.forEach(id=>on?s.delete(id):s.add(id));c.excluidos=[...s]});toast(on?'Todos os prestadores marcados.':'Todos os prestadores desmarcados.');return}
   if(t.dataset&&t.dataset.act==='comExc'){const id=t.dataset.key,on=t.checked;comSalvar(c=>{const s=new Set(c.excluidos||[]);on?s.delete(id):s.add(id);c.excluidos=[...s]});return}
@@ -1764,6 +1811,9 @@ function doAction(a,d){
     case'liberar':{const sel=document.getElementById('sp-'+d.id);const pf=sel&&sel.value;if(!PERFIL_NOME[pf])break;patch('acessos',d.id,o=>Object.assign(o,{perfil:pf,desde:new Date().toISOString(),por:S.me.id}),true);remove('solicitacoes',d.id);toast(`Acesso liberado como ${PERFIL_NOME[pf]}.`);break}
     case'recusar':remove('solicitacoes',d.id);toast('Pedido recusado.');break;
     case'lemVer':UI.lemVer=d.key;render();break;
+    case'npFiltro':UI.npFiltro=d.key;render();break;
+    case'npRec':{const k=UI.npMes||hojeLocal().slice(0,7);npSet(k,d.id,a=>{a.nfStatus='recebida';if(!a.nfEm)a.nfEm=hojeLocal()});toast('Nota marcada como recebida.');break}
+    case'npPend':{const k=UI.npMes||hojeLocal().slice(0,7);npSet(k,d.id,a=>{a.nfStatus='pendente';delete a.nfEm});toast('Nota voltou para pendente.');break}
     case'ferAno':UI.ferAno=+d.key;render();break;
     case'lemSub':UI.lemSub=d.key;UI.lemDraft=null;UI.lemEdit=null;UI.lemAuto=null;render();break;
     case'comMes':UI.comMes=d.key;render();break;
