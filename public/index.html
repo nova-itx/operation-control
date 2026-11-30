@@ -60,6 +60,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .brandbar #who .small{color:#fff}.brandbar #who small{color:rgb(255 255 255 / .75)}
 .brandbar #who img{box-shadow:0 0 0 2px rgb(255 255 255 / .5)}
 .navbar{background:var(--surface);border-bottom:1px solid var(--line)}
+.dtwrap{display:inline-flex;align-items:center;gap:4px;position:relative;max-width:100%}.calbtn{appearance:none;flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer;padding:0}.calbtn:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}.calbtn:disabled{opacity:.45;cursor:default}.calpick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;margin:0}
 details.exp{position:relative}details.exp>summary{list-style:none;cursor:pointer}details.exp>summary::-webkit-details-marker{display:none}.exp-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgb(0 0 0 / .12);display:flex;flex-direction:column;min-width:150px;padding:4px}.exp-pop button{appearance:none;background:none;border:0;text-align:left;padding:8px 10px;border-radius:6px;font:inherit;cursor:pointer;color:var(--ink,inherit)}.exp-pop button:hover{background:var(--line)}
 .sino{position:relative;appearance:none;background:rgb(255 255 255 / .12);border:1px solid rgb(255 255 255 / .35);color:#fff;border-radius:8px;width:36px;height:34px;display:inline-grid;place-items:center;cursor:pointer;margin-right:6px}.sino:hover{background:rgb(255 255 255 / .22)}.sino-n{position:absolute;top:-6px;right:-6px;background:#e5484d;color:#fff;font:700 10.5px var(--f-body);border-radius:99px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border:2px solid var(--brand)}
 html[data-ambiente="teste"]{--brand:#b3261e;--brand-deep:#b3261e}
@@ -1500,7 +1501,7 @@ function lemLinha(o,ed){const l=o.l;const tipoP=`<span class="pill ${l.auto?'neu
 function lemNovo(){return{tipo:(listas().tiposLembrete||[])[0]||'Outro',titulo:'',desc:'',modo:'unica',data:hojeLocal(),rec:{freq:'mensal',tipoDia:'dia',dia:+hojeLocal().slice(8,10),dias:[1],mes:+hojeLocal().slice(5,7),nUtil:1,nFim:1},hora:'09:00',antes:0,para:{perfis:[],pessoas:[]},vinc:{},ativo:true}}
 function lemForm(){const d=UI.lemDraft;if(!d)return'';const r=d.rec||{};const tipos=listas().tiposLembrete||[];const id=UI.lemEdit;const A=UI.lemAuto;
   const sel=(f,opts,v,extra)=>`<select class="cell" id="lf-${f.replace(/\./g,'-')}" data-act="lemf" data-f="${f}"${extra||''}>${opts.map(([k,l])=>`<option value="${esc(k)}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const inp=(f,v,ph,w,type)=>`<input class="cell txt" id="lf-${f.replace(/\./g,'-')}" data-act="lemf" data-f="${f}" value="${esc(v==null?'':v)}" placeholder="${ph||''}" style="${w?`width:${w}px;min-width:${w}px`:''}"${type?` type="${type}"`:''}>`;
+  const inp=(f,v,ph,w,type)=>`<input class="cell txt${ph==='DD/MM/AAAA'?' dt':''}" id="lf-${f.replace(/\./g,'-')}" data-act="lemf" data-f="${f}" value="${esc(v==null?'':v)}" placeholder="${ph||''}" style="${w?`width:${w}px;min-width:${w}px`:''}"${type?` type="${type}"`:''}>`;
   const fld=(l,c,wide)=>`<div class="field${wide?' wide':''}"><label>${l}</label>${c}</div>`;
   let quando='';
   if(d.modo!=='recorrente')quando=fld('Data',inp('data',dtBR(d.data),'DD/MM/AAAA',130));
@@ -1668,6 +1669,13 @@ function npCampo(t){const k=UI.npMes||hojeLocal().slice(0,7);const pid=t.dataset
   if(f==='nfEm'){if(v===''){npSet(k,pid,a=>{delete a.nfEm});return}const iso=dtISO(v);if(!iso){toast('Data inválida. Use DD/MM/AAAA.');render();return}npSet(k,pid,a=>{a.nfEm=iso.slice(0,10);a.nfStatus='recebida'});toast('Nota marcada como recebida.');return}
   if(f==='nf'){npSet(k,pid,a=>{if(v)a.nf=v;else delete a.nf});return}}
 
+/* ---------- calendário nos campos de data ---------- */
+const CAL_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+function calendarios(root){root.querySelectorAll('input.dt:not([data-cal])').forEach(inp=>{inp.dataset.cal='1';const w=document.createElement('span');w.className='dtwrap';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+  const b=document.createElement('button');b.type='button';b.className='calbtn';b.title='Abrir calendário';b.setAttribute('aria-label','Abrir calendário');b.innerHTML=CAL_SVG;b.disabled=inp.disabled;
+  const pk=document.createElement('input');pk.type='date';pk.className='calpick';pk.tabIndex=-1;pk.setAttribute('aria-hidden','true');w.append(b,pk);
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const iso=dtISO(inp.value);pk.value=iso?String(iso).slice(0,10):'';try{pk.showPicker()}catch(_){pk.focus();pk.click()}});
+  pk.addEventListener('change',e=>{e.stopPropagation();if(!pk.value)return;const t=inp.value.match(/\s(\d{1,2}:\d{2})$/);inp.value=dtBR(pk.value)+(t?' '+t[1]:'');inp.dispatchEvent(new Event('change',{bubbles:true}))})})}
 /* ---------- render ---------- */
 function allLoaded(){return Object.values(S.loaded).every(Boolean)}
 function render(){
@@ -1691,7 +1699,7 @@ function render(){
   else if(S.dbState!=='none'&&!pf){h+=`<section class="panel"><div class="empty" style="max-width:560px;margin:0 auto"><p><b>Seu acesso ainda não foi liberado.</b></p><p>Você entrou como ${esc(S.me.name||'usuário sem nome')}. ${S.reqOk?'Seu pedido foi enviado aos administradores.':'Peça a um administrador do sistema para liberar seu perfil.'} Quando o perfil for liberado, esta página atualiza sozinha.</p></div></section>`;pedirAcesso()}
   else if(S.dbState!=='none'&&!S.clientes.length&&!(UI.tab==='cadastro'&&UI.cadSub==='clientes')&&UI.tab!=='config'&&UI.tab!=='acessos'&&UI.tab!=='relatorios')h+=`<section class="panel"><div class="empty"><p><b>Nenhum cliente cadastrado ainda.</b></p><p>Comece em Controle Operacional > Clientes, depois cadastre as vagas e os prestadores e crie o primeiro mês.</p>${P('editar_clientes')?'<button class="btn primary" data-click="tab" data-key="clientes">Cadastrar cliente</button>':''}</div></section>`;
   else h+=({painel:vPainel,mes:vMes,notasprest:vNotasPrest,prestadores:vCadastro,cadastro:vCadastro,vagas:vCadastro,clientes:vClientes,config:vConfig,acessos:vAcessos,lembretes:vLembretes,relatorios:vRelatorios,auditoria:vAuditoria,fiscal:vFiscal}[UI.tab]||vPainel)();
-  app.innerHTML=h;
+  app.innerHTML=h;calendarios(app);
   if(keep){const el=document.getElementById(keep.id);if(el){if(keep.dirty){el.value=keep.val;el.dataset.dirty='1'}el.focus({preventScroll:true});try{if(el.setSelectionRange&&keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
 }
 
