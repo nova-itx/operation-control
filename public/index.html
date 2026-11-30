@@ -255,10 +255,10 @@ svg.chart .hit:hover{fill:var(--ink);fill-opacity:.05}
 (function(){
 "use strict";
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const SUBS={cadastro:[['clientes','Clientes'],['vagas','Contratos'],['prestadores','Prestadores'],['vagaprest','Alocação por Vaga'],['conta','Conta Bancária']],fiscal:[['dados','Informações da nota'],['espelho','Espelho das notas'],['guia','Guia de ISS']],config:[['geral','Geral'],['contratacao','Parâmetros de contratação'],['feriados','Feriados']],auditoria:[['registros','Registros'],['diretrizes','Diretrizes']]};
+const SUBS={cadastro:[['clientes','Clientes'],['vagas','Contratos'],['prestadores','Prestadores'],['vagaprest','Alocação por Vaga'],['conta','Conta Bancária']],fiscal:[['dados','Informações da nota'],['espelho','Espelho das notas'],['guia','Guia de ISS']],config:[['geral','Geral'],['contratacao','Parâmetros de contratação'],['feriados','Feriados']],lembretes:[['lista','Lembretes'],['comunicados','Comunicados aos prestadores']],auditoria:[['registros','Registros'],['diretrizes','Diretrizes']]};
 const menuOcultos=pf=>((S.menus||{})[pf]||{}).ocultos||[];
 const menuLeitura=pf=>((S.menus||{})[pf]||{}).leitura||[];
-const SUB_ATUAL={cadastro:()=>UI.cadSub,fiscal:()=>UI.fisSub,config:()=>UI.cfgSub,auditoria:()=>UI.audSub||'registros'};
+const SUB_ATUAL={lembretes:()=>UI.lemSub||'lista',cadastro:()=>UI.cadSub,fiscal:()=>UI.fisSub,config:()=>UI.cfgSub,auditoria:()=>UI.audSub||'registros'};
 function telaSoLeitura(){const pf=typeof meuPerfil==='function'?meuPerfil():null;if(!pf||pf==='admin')return false;const L=menuLeitura(pf);const t=UI.tab;if(L.includes('tab:'+t))return true;const f=SUB_ATUAL[t];return!!(f&&L.includes('sub:'+t+'.'+f()))}
 function menuNivel(pf,key){return menuOcultos(pf).includes(key)?'oculto':menuLeitura(pf).includes(key)?'ver':'editar'}
 function tabOk(k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('tab:'+k)}
@@ -277,7 +277,7 @@ const DEP={editar_fiscal:'ver_valores',editar_centros:'ver_valores',registrar_pa
 const TAB_PERM={auditoria:'ver_auditoria',acessos:'gerenciar_acessos'};
 const DEF_LISTAS={areas:['Desenvolvimento','Qualidade e testes','Dados','Infraestrutura e DevOps','Gestão e agilidade','Produto e design','Administrativo'],cargos:[],senioridades:['Estagiário','Trainee','Júnior','Pleno','Sênior','Especialista'],tiposLembrete:['Fechamento do mês','Emissão de nota fiscal','Guia de ISS','Pagamento de prestadores','Contrato','Reunião','Outro']};
 
-const S={db:null,dbState:'loading',canWrite:true,user:null,me:null,names:{},acessos:[],solicitacoes:[],matriz:null,relcfg:null,relnotas:[],mercado:[],mercInfo:null,reqSent:false,listas:null,sis:null,clientes:[],vagas:[],prestadores:[],meses:[],centros:[],notas:[],contratos:[],mesnotas:[],lembretes:[],lembretes_feitos:[],lemCfg:null,feriados:null,fiscal:null,loaded:{notas:false,fiscal:false,centros:false,mercado:false,mercInfo:false,me:false,acessos:false,perfis:false,solicitacoes:false,relcfg:false,relnotas:false,config:false,sistema:false,clientes:false,vagas:false,prestadores:false,meses:false}};
+const S={db:null,dbState:'loading',canWrite:true,user:null,me:null,names:{},acessos:[],solicitacoes:[],matriz:null,relcfg:null,relnotas:[],mercado:[],mercInfo:null,reqSent:false,listas:null,sis:null,clientes:[],vagas:[],prestadores:[],meses:[],centros:[],notas:[],contratos:[],mesnotas:[],lembretes:[],lembretes_feitos:[],lemCfg:null,feriados:null,comunicados:[],comCfg:null,fiscal:null,loaded:{notas:false,fiscal:false,centros:false,mercado:false,mercInfo:false,me:false,acessos:false,perfis:false,solicitacoes:false,relcfg:false,relnotas:false,config:false,sistema:false,clientes:false,vagas:false,prestadores:false,meses:false}};
 {let _cw=true;Object.defineProperty(S,'canWrite',{get(){return _cw&&!telaSoLeitura()},set(v){_cw=!!v},enumerable:true});}
 const now=new Date();
 const UI={tab:'painel',cli:'',year:now.getFullYear(),mes:null,q:'',fStatus:'ativos',hist:{},edSal:{},busca:[],buscaQ:'',rel:null,relMes:null,confirm:null,newCargo:'',newSen:''};
@@ -1493,7 +1493,8 @@ function lemForm(){const d=UI.lemDraft;if(!d)return'';const r=d.rec||{};const ti
     ${A?'':fld('Situação',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="ativo" ${d.ativo!==false?'checked':''}> Ativo</label>`)}
     ${fld('Para quem',para,true)}
   </div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" data-click="lemSalvar">Salvar</button><button class="btn" data-click="lemCancelar">Cancelar</button>${A?`<span class="spacer"></span>${autoAjustado(A)?`<button class="btn ghost" data-click="lemRestaurarAuto" data-key="${A}">Restaurar padrão</button>`:''}`:id?`<span class="spacer"></span><button class="btn ghost danger" data-click="ask" data-id="lem:${esc(id)}">Excluir lembrete</button>`:''}</div></div></section>`}
-function vLembretes(){if(!UI.lemVer)UI.lemVer=meuPerfilReal()==='admin'?'todos':'meus';const ed=S.canWrite?'':' disabled';const hoje=hojeLocal();let h='';
+function vLembretes(){const ls=subsOk('lembretes');if(!ls.some(x=>x[0]===(UI.lemSub||'lista')))UI.lemSub=(ls[0]||['lista'])[0];const nav=ls.length>1?`<div class="subnav" role="tablist" aria-label="Lembretes">${ls.map(([k,l])=>`<button class="subtab" role="tab" aria-selected="${(UI.lemSub||'lista')===k}" data-click="lemSub" data-key="${k}">${l}</button>`).join('')}</div>`:'';if(UI.lemSub==='comunicados')return nav+vComunicados();return nav+vLembretes0()}
+function vLembretes0(){if(!UI.lemVer)UI.lemVer=meuPerfilReal()==='admin'?'todos':'meus';const ed=S.canWrite?'':' disabled';const hoje=hojeLocal();let h='';
   h+=`<div class="toolbar" style="margin-bottom:4px"><button class="btn primary" data-click="lemNovo"${ed}>+ Novo lembrete</button><span class="spacer"></span><div class="subnav" role="radiogroup" aria-label="Mostrar">${[['meus','Meus lembretes'],['todos','Todos']].map(([k,l])=>`<button class="subtab" role="radio" aria-checked="${UI.lemVer===k}" aria-selected="${UI.lemVer===k}" data-click="lemVer" data-key="${k}">${l}</button>`).join('')}</div></div>`;
   h+=lemForm();
   if(!UI.lemVer)UI.lemVer=meuPerfilReal()==='admin'?'todos':'meus';const soMeus=UI.lemVer==='meus';const oc=lemOcorr(addDias(hoje,-60),addDias(hoje,30),soMeus);
@@ -1523,6 +1524,64 @@ function lemCampo(t){const d=UI.lemDraft;if(!d)return;const f=t.dataset.f;
   if(f==='vinc.tipo')d.vinc={tipo:v};
   else lemSet(d,f,v);
   render()}
+
+const ymShift=(k,n)=>{const d=new Date(+k.slice(0,4),+k.slice(5,7)-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+/* ---------- comunicados aos prestadores (e-mail) ---------- */
+const COM_PADRAO={ativo:false,remetente:'financeiro@novaitx.com.br',nFim:3,diasAviso:3,ultimoAviso:true,resumo:true,resumoPara:'financeiro@novaitx.com.br',excluidos:[],
+  aviso:{assunto:'Nota fiscal de {mes}: envie até {prazo}',corpo:'Olá, {nome}!\n\nLembramos que a nota fiscal referente aos serviços de {mes} deve ser emitida e enviada até {prazo} ({dia_semana}).\n\n{valor_linha}\n\nEm caso de dúvida, é só responder este e-mail.\n\nObrigado,\nNova ITX'},
+  ultimo:{assunto:'Hoje é o prazo: nota fiscal de {mes}',corpo:'Olá, {nome}!\n\nHoje, {prazo}, é o último dia para o envio da nota fiscal referente aos serviços de {mes}, e ainda não registramos o recebimento da sua.\n\n{valor_linha}\n\nSe você já enviou, por favor desconsidere esta mensagem.\n\nObrigado,\nNova ITX'}};
+const DIAS_EXT=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+function comCfg(){const c=Object.assign(clone(COM_PADRAO),clone(S.comCfg||{}));c.aviso=Object.assign({},COM_PADRAO.aviso,(S.comCfg||{}).aviso||{});c.ultimo=Object.assign({},COM_PADRAO.ultimo,(S.comCfg||{}).ultimo||{});return c}
+function comDatas(k,c){c=c||comCfg();const y=+k.slice(0,4),m=+k.slice(5,7)-1;const prazo=utilDoFim(y,m,+c.nFim||3);
+  const volta=(s,n)=>{let x=s,i=0;while(i<n){x=addDias(x,-1);if(util(dObj(x)))i++}return x};const prox=s=>{let x=addDias(s,1);while(!util(dObj(x)))x=addDias(x,1);return x};
+  return{prazo,aviso:+c.diasAviso>0?volta(prazo,+c.diasAviso):null,ultimo:c.ultimoAviso?prazo:null,resumo:c.resumo?prox(prazo):null}}
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e||'').trim());
+function comPessoas(k){const c=comCfg();const al=S.meses.filter(m=>m._id.endsWith('__'+k)).flatMap(m=>m.alocacoes||[]);
+  return S.prestadores.filter(p=>p.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(p=>{const a=al.filter(x=>x.prestador===p._id);return{id:p._id,nome:p.nome||'',razao:p.razao||'',email:String(p.email||'').trim(),valor:a.reduce((s,x)=>s+(+x.custo||0),0),recebida:a.length>0&&a.every(x=>x.nfStatus==='recebida'),excluido:(c.excluidos||[]).includes(p._id)}})}
+function comMontar(tpl,p,k,d){const y=+k.slice(0,4),m=+k.slice(5,7)-1;const brl=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const v={nome:(p.nome||'').split(' ')[0],nome_completo:p.nome||'',razao:p.razao||p.nome||'',mes:`${MESES_NOME[m]} de ${y}`,prazo:dtBR(d.prazo),dia_semana:DIAS_EXT[dObj(d.prazo).getDay()],valor:p.valor?brl(p.valor):'',valor_linha:p.valor?`Valor da nota: ${brl(p.valor)}.`:''};
+  const sub=t=>String(t||'').replace(/\{(\w+)\}/g,(x,c)=>v[c]!=null?v[c]:x);return{assunto:sub(tpl.assunto),corpo:sub(tpl.corpo).replace(/\n{3,}/g,'\n\n').trim()}}
+function comApi(corpo){return(async()=>{const api=window.claude&&window.claude.use?await window.claude.use('api'):null;if(!api)throw new Error('Envio indisponível nesta versão.');return api.post('/api/comunicados',corpo)})()}
+function comStatusCarregar(){if(UI.comStatusReq)return;UI.comStatusReq=true;comApi({acao:'status'}).then(r=>{UI.comStatus=r;render()}).catch(e=>{UI.comStatus={erro:String(e.message||e)};render()})}
+function vComunicados(){comStatusCarregar();const c=comCfg();const adm=meuPerfilReal()==='admin'&&!UI.verComo;const EA=adm&&S.canWrite?'':' disabled';const k=UI.comMes||hojeLocal().slice(0,7);const d=comDatas(k,c);const hoje=hojeLocal();
+  const st=UI.comStatus;const pessoas=comPessoas(k);const env=new Map((S.comunicados||[]).filter(x=>x.mes===k).map(x=>[x._id,x]));
+  const ativos=pessoas.filter(p=>!p.excluido);const semEmail=ativos.filter(p=>!emailOk(p.email));const pend=ativos.filter(p=>!p.recebida);
+  const etapaTxt=(s,lbl)=>s?`<div class="kpi"><span class="eyebrow">${lbl}</span><span class="v" style="font-size:18px">${dtBR(s)}</span><span class="n">${DIAS_SEM[dObj(s).getDay()]}${s<hoje?' · já passou':s===hoje?' · hoje':''}</span></div>`:`<div class="kpi"><span class="eyebrow">${lbl}</span><span class="v" style="font-size:18px">desligado</span></div>`;
+  let h='';
+  const aviso=!st?'<span class="pill neutral">verificando…</span>':st.erro?`<span class="pill warn">${esc(st.erro)}</span>`:!st.configurado?'<span class="pill bad">envio ainda não configurado na Vercel</span>':st.producao?'<span class="pill good">pronto para enviar</span>':'<span class="pill warn">ambiente de teste: e-mails vão só para você</span>';
+  h+=`<section class="panel"><div class="ph"><h2>Comunicado da nota fiscal</h2><span class="sub">e-mail aos prestadores com o prazo de emissão</span><span class="spacer"></span>${aviso}</div><div class="pb" style="display:flex;flex-direction:column;gap:14px">
+    <label class="opt"><input type="checkbox" data-act="com" data-f="ativo" ${c.ativo?'checked':''}${EA}><span>Enviar automaticamente<small>Todo dia às 8h o sistema confere se é dia de aviso, de último aviso ou de resumo e envia sozinho.</small></span></label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">Mês:</span><button class="btn small" data-click="comMes" data-key="${ymShift(k,-1)}">‹</button><b>${MESES_NOME[+k.slice(5,7)-1]} de ${k.slice(0,4)}</b><button class="btn small" data-click="comMes" data-key="${ymShift(k,1)}">›</button></div>
+    <div class="kpis">${etapaTxt(d.prazo,'Prazo da nota')}${etapaTxt(d.aviso,'Aviso')}${etapaTxt(d.ultimo,'Último aviso (pendentes)')}${etapaTxt(d.resumo,'Resumo para a equipe')}</div>
+    <div class="small">${ativos.length} ${ativos.length===1?'prestador recebe':'prestadores recebem'} · ${pend.length} com nota pendente${semEmail.length?` · <b style="color:var(--bad)">${semEmail.length} sem e-mail no cadastro</b>`:''}</div>
+    ${adm?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-click="comTeste" data-key="aviso"${EA}>Enviar teste do aviso para mim</button><button class="btn small" data-click="comTeste" data-key="ultimo"${EA}>Enviar teste do último aviso para mim</button><span class="spacer"></span><button class="btn small" data-click="ask" data-id="com:aviso"${EA}>Enviar aviso agora</button><button class="btn small" data-click="ask" data-id="com:ultimo"${EA}>Enviar último aviso agora</button><button class="btn small ghost" data-click="ask" data-id="com:resumo"${EA}>Enviar resumo agora</button></div>`:''}
+  </div></section>`;
+  const fld=(l,cn,wide)=>`<div class="field${wide?' wide':''}"><label>${l}</label>${cn}</div>`;
+  const inp=(f,v,w,ph)=>`<input class="cell txt" data-act="com" data-f="${f}" value="${esc(v==null?'':v)}" placeholder="${ph||''}" style="${w?`width:${w}px;min-width:${w}px`:'width:100%'}"${EA}>`;
+  const sel=(f,opts,v)=>`<select class="cell" data-act="com" data-f="${f}"${EA}>${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  h+=`<section class="panel"><div class="ph"><h2>Regras</h2></div><div class="pb"><div class="fisgrid">
+    ${fld('Prazo da nota',sel('nFim',N_FIM,c.nFim))}
+    ${fld('Aviso',sel('diasAviso',[[0,'Não enviar'],...[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n+(n===1?' dia útil antes':' dias úteis antes')])],c.diasAviso))}
+    ${fld('Último aviso',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="com" data-f="ultimoAviso" ${c.ultimoAviso?'checked':''}${EA}> no dia do prazo, só para pendentes</label>`)}
+    ${fld('Resumo',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="com" data-f="resumo" ${c.resumo?'checked':''}${EA}> no dia útil seguinte ao prazo</label>`)}
+    ${fld('Resumo vai para',inp('resumoPara',c.resumoPara,0,'e-mails separados por vírgula'),true)}
+    ${fld('Remetente',inp('remetente',c.remetente,280,'financeiro@novaitx.com.br'))}
+  </div><p class="note">Os dias úteis descontam fins de semana e os feriados marcados em Configurações → Feriados. "Pendente" é quem não tem a NF marcada como Recebida em Relatórios → Pagamento dos prestadores.</p></div></section>`;
+  const amostra=pessoas.find(p=>p.valor>0)||pessoas[0]||{nome:'Prestador Exemplo',valor:0};
+  const bloco=(e,t)=>{const m=comMontar(c[e],amostra,k,d);return`<div style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:14px">${t}</h3>${fld('Assunto',inp(e+'.assunto',c[e].assunto),true)}<div class="field wide"><label>Mensagem</label><textarea class="cell txt" data-act="com" data-f="${e}.corpo" rows="9" style="width:100%;font:inherit;resize:vertical"${EA}>${esc(c[e].corpo)}</textarea></div><div class="small muted">Prévia com ${esc(amostra.nome)}:</div><div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg,#f7f8fb);font-size:13px"><b>${esc(m.assunto)}</b><div style="white-space:pre-wrap;margin-top:6px">${esc(m.corpo)}</div></div></div>`};
+  h+=`<section class="panel"><div class="ph"><h2>Mensagens</h2><span class="sub">campos automáticos: {nome}, {nome_completo}, {razao}, {mes}, {prazo}, {dia_semana}, {valor}, {valor_linha}</span></div><div class="pb"><div class="grid2">${bloco('aviso','Aviso')}${bloco('ultimo','Último aviso')}</div>${adm?`<div style="margin-top:10px"><button class="btn small ghost" data-click="comPadraoTexto"${EA}>Voltar aos textos padrão</button></div>`:''}</div></section>`;
+  const stE=(e,p)=>{const x=env.get(`${k}__${e}__${p.id}`);return x?(x.status==='enviado'?`<span class="pill good" title="${esc(fmtData(x.em))}">enviado</span>`:`<span class="pill bad" title="${esc(x.erro||'')}">erro</span>`):'<span class="muted">·</span>'};
+  h+=`<section class="panel"><div class="ph"><h2>Destinatários</h2><span class="sub">prestadores ativos · ${MESES_NOME[+k.slice(5,7)-1]} de ${k.slice(0,4)}</span></div><div class="tw"><table class="t"><thead><tr><th>Recebe</th><th>Prestador</th><th>E-mail</th><th class="num">Valor do mês</th><th>NF</th><th>Aviso</th><th>Último aviso</th></tr></thead><tbody>${pessoas.map(p=>`<tr${p.excluido?' style="opacity:.55"':''}><td><input type="checkbox" data-act="comExc" data-key="${esc(p.id)}" ${p.excluido?'':'checked'} aria-label="Enviar para ${esc(p.nome)}"${EA}></td><td>${esc(p.nome)}</td><td>${emailOk(p.email)?esc(p.email):'<span class="pill bad">sem e-mail</span>'}</td><td class="num">${p.valor?num2(p.valor):'<span class="muted">sem lançamento</span>'}</td><td>${p.recebida?'<span class="pill good">recebida</span>':'<span class="pill warn">pendente</span>'}</td><td>${stE('aviso',p)}</td><td>${stE('ultimo',p)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const hist=(S.comunicados||[]).slice().sort((a,b)=>String(b.em).localeCompare(String(a.em))).slice(0,80);
+  h+=`<section class="panel"><div class="ph"><h2>Histórico de envios</h2><span class="sub">${hist.length?'últimos '+hist.length:'nenhum envio ainda'}</span></div>${hist.length?`<div class="tw"><table class="t"><thead><tr><th>Quando</th><th>Etapa</th><th>Para</th><th>Situação</th><th>Por</th></tr></thead><tbody>${hist.map(x=>`<tr><td>${esc(fmtData(x.em))}</td><td>${x.etapa==='aviso'?'Aviso':x.etapa==='ultimo'?'Último aviso':'Resumo'} · ${esc(x.mes||'')}</td><td>${esc(x.nome||'')}${x.email?`<div class="small muted">${esc(x.email)}</div>`:''}</td><td>${x.status==='enviado'?'<span class="pill good">enviado</span>':`<span class="pill bad">erro</span><div class="small muted">${esc(x.erro||'')}</div>`}</td><td class="small">${x.por==='rotina'?'Automático':esc((nomeDe(x.por)||{}).name||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Os envios aparecem aqui.</div>'}</section>`;
+  return h}
+function comSalvar(mut){if(!S.canWrite||meuPerfil()!=='admin'){render();return}const cur=comCfg();mut(cur);S.comCfg=cur;render();setDoc('config/comunicados',cur)}
+function comCampo(t){const f=t.dataset.f;let v=t.type==='checkbox'?t.checked:t.value;
+  if(['nFim','diasAviso'].includes(f))v=+v||0;
+  if(f==='remetente'&&!/@novaitx\.com\.br$/i.test(String(v).trim())){toast('O remetente precisa ser um endereço @novaitx.com.br.');render();return}
+  if(f==='resumoPara'&&String(v).split(/[;,\s]+/).filter(Boolean).some(e=>!emailOk(e))){toast('Confira os e-mails do resumo.');render();return}
+  if(typeof v==='string')v=f.endsWith('.corpo')?v:v.trim();
+  comSalvar(c=>lemSet(c,f,v));toast('Comunicado atualizado.')}
 
 /* ---------- render ---------- */
 function allLoaded(){return Object.values(S.loaded).every(Boolean)}
@@ -1562,6 +1621,8 @@ document.addEventListener('change',e=>{
   if(t.id==='conv-perfil'){UI.convPerfil=t.value;return}
   if(t.id==='verComo'){setVerComo(t.value);return}
   if(t.dataset&&t.dataset.act==='lemf'){lemCampo(t);return}
+  if(t.dataset&&t.dataset.act==='com'){comCampo(t);return}
+  if(t.dataset&&t.dataset.act==='comExc'){const id=t.dataset.key,on=t.checked;comSalvar(c=>{const s=new Set(c.excluidos||[]);on?s.delete(id):s.add(id);c.excluidos=[...s]});return}
   if(t.dataset&&t.dataset.act==='ferConta'){const k=t.dataset.key,v=t.checked;salvarFer(c=>{c.marcados=c.marcados||{};c.marcados[k]=v});toast(v?'Dia marcado como feriado.':'Dia passa a contar como dia útil.');return}
   if(t.dataset&&t.dataset.act==='lemauto'){if(!S.canWrite||meuPerfil()!=='admin'){render();return}const cur=clone(S.lemCfg||{});cur.auto=Object.assign({},lemCfg(),{[t.dataset.f]:t.checked});S.lemCfg=cur;render();setDoc('config/lembretes',cur);toast(t.checked?'Lembrete automático ligado.':'Lembrete automático desligado.');return}
   if(t.dataset&&t.dataset.act==='menu'){if(!S.canWrite||meuPerfil()!=='admin'){toast('Só o Administrador altera menus e abas.');render();return}const[pf,key]=t.dataset.f.split('|');const v=t.value;const cur=clone(S.menus||{});const o=new Set(((cur[pf]||{}).ocultos)||[]),l=new Set(((cur[pf]||{}).leitura)||[]);o.delete(key);l.delete(key);if(v==='oculto')o.add(key);else if(v==='ver')l.add(key);cur[pf]={ocultos:[...o].sort(),leitura:[...l].sort()};S.menus=cur;render();setDoc('perfis/menus',cur);toast(`${PERFIL_NOME[pf]}: ${v==='oculto'?'oculto':v==='ver'?'só visualizar':'pode editar'}.`);return}
@@ -1657,6 +1718,11 @@ function doAction(a,d){
     case'recusar':remove('solicitacoes',d.id);toast('Pedido recusado.');break;
     case'lemVer':UI.lemVer=d.key;render();break;
     case'ferAno':UI.ferAno=+d.key;render();break;
+    case'lemSub':UI.lemSub=d.key;UI.lemDraft=null;UI.lemEdit=null;UI.lemAuto=null;render();break;
+    case'comMes':UI.comMes=d.key;render();break;
+    case'comPadraoTexto':comSalvar(c=>{c.aviso=clone(COM_PADRAO.aviso);c.ultimo=clone(COM_PADRAO.ultimo)});toast('Textos padrão restaurados.');break;
+    case'comTeste':{if(meuPerfil()!=='admin')break;toast('Enviando teste…');comApi({acao:'teste',etapa:d.key,mes:UI.comMes||hojeLocal().slice(0,7)}).then(r=>toast('Teste enviado para '+r.para+'.')).catch(e=>toast('Não foi possível enviar: '+(e.message||e)));break}
+    case'comEnviar':{UI.confirm=null;render();if(meuPerfil()!=='admin')break;toast('Enviando…');comApi({acao:'enviar',etapa:d.etapa,mes:UI.comMes||hojeLocal().slice(0,7)}).then(r=>toast((r.desviadoPara?'Ambiente de teste: '+(r.enviados||0)+' e-mail(s) enviados só para '+r.desviadoPara:(r.enviados||0)+' e-mail(s) enviados')+(r.pulados?', '+r.pulados+' já tinham recebido':'')+(r.erros?', '+r.erros+' com erro':'')+'.')).catch(e=>toast('Não foi possível enviar: '+(e.message||e)));break}
     case'addFeriado':{const di=document.getElementById('ferData'),ni=document.getElementById('ferNome'),an=document.getElementById('ferAnual');const iso=dtISO(di.value);const nome=ni.value.trim();if(!iso){toast('Informe a data no formato DD/MM/AAAA.');break}if(!nome){toast('Informe o nome do feriado.');break}const data=iso.slice(0,10);UI.ferAno=+data.slice(0,4);salvarFer(c=>{c.extras=(c.extras||[]).concat([{id:newId('fer-'),data,nome,anual:!!an.checked}])});toast('Feriado incluído.');break}
     case'delFeriado':UI.confirm=null;salvarFer(c=>{c.extras=(c.extras||[]).filter(x=>x.id!==d.id)});toast('Feriado removido.');break;
     case'lemNovo':if(!S.canWrite)break;UI.lemEdit=null;UI.lemAuto=null;UI.lemDraft=lemNovo();render();window.scrollTo({top:0});setTimeout(()=>{const el=document.getElementById('lf-titulo');if(el)el.focus()},60);break;
@@ -1805,6 +1871,7 @@ function pedirConfirmacao(d){const raw=String(d.id||'');const ix=raw.indexOf(':'
       case'ld':{const p=prestD(a1);const x=lideresP(p)[+a2]||{};m={acao:'delLider',d:{id:a1,i:a2},titulo:'Remover líder',msg:`Deseja remover ${x.nome||'este líder'} da lista de líderes de ${p?p.nome:''}? A remoção só é gravada ao clicar em Salvar alterações.`};break}
       case'pcc':{const p=prestD(a1);const x=p?ccSplitP(p)[+a2]:null;m={acao:'delPCC',d:{id:a1,i:a2},titulo:'Remover centro de custo',msg:`Deseja remover ${x?ccNome(x.cc):'este centro de custo'} de ${p?p.nome:''}? Os meses abertos a partir de ${ymLabel(curYM())} são atualizados; meses passados e fechados não mudam.`};break}
       case'pc':{const p=prestD(a1);const h=p?cliHist(p):[];const x=h[+a2];const c=x&&cliById(x.cliente);m={acao:'delPcli',d:{id:a1,i:a2},titulo:'Remover registro de cliente',msg:`Deseja remover o registro de ${c?c.nome:'cliente'} do histórico de ${p?p.nome:''}?`};break}
+    case'com':{const k=UI.comMes||hojeLocal().slice(0,7);const nm=id==='aviso'?'o aviso':id==='ultimo'?'o último aviso':'o resumo';const alvo=id==='resumo'?'a equipe':(id==='ultimo'?'os prestadores com nota pendente':'todos os prestadores marcados');m={acao:'comEnviar',d:{etapa:id},titulo:'Enviar agora',msg:`Enviar ${nm} de ${ymLabel(k)} para ${alvo}? Quem já recebeu esta etapa não recebe de novo. No ambiente de teste, os e-mails vão só para você.`};break}
     case'fer':{const f=(ferCfg().extras||[]).find(x=>x.id===id);m={acao:'delFeriado',d:{id},titulo:'Remover feriado',msg:`Deseja remover o feriado "${f?f.nome:''}"?`};break}
     case'lem':{const l=(S.lembretes||[]).find(x=>x._id===id);m={acao:'delLem',d:{id},titulo:'Excluir lembrete',msg:`Deseja excluir o lembrete "${l?l.titulo:''}"? As conclusões já registradas ficam no histórico.`};break}
     case'sol':{const pr=nomeDe(id);m={acao:'recusar',d:{id},titulo:'Recusar pedido de acesso',msg:`Deseja recusar o pedido de acesso de ${(pr&&pr.name)||'esta pessoa'}?`};break}
@@ -1839,7 +1906,8 @@ async function start(){
   const coll=name=>db.collection(name).onSnapshot(snap=>{S[name]=snap.docs.map(d=>Object.assign({_id:d.id},d.data()));if(name==='prestadores'&&UI.novos)for(const id in UI.novos){if(S.prestadores.some(p=>p._id===id))delete UI.novos[id];else S.prestadores.push(UI.novos[id])}S.loaded[name]=true;if(name==='acessos')registrarDono();if(name==='acessos'||name==='solicitacoes')aplicarConvites();render()},onErr);
   db.doc('config/listas').onSnapshot(d=>{S.listas=d.exists?Object.assign({},d.data()):null;AUD.srv['config/listas']=clone(S.listas);S.loaded.config=true;render()},onErr);
   db.doc('config/sistema').onSnapshot(d=>{S.sis=d.exists?Object.assign({},d.data()):null;AUD.srv['config/sistema']=clone(S.sis);S.loaded.sistema=true;render()},onErr);
-  ['clientes','vagas','prestadores','meses','acessos','solicitacoes','mercado','centros','notas','contratos','mesnotas','lembretes','lembretes_feitos'].forEach(coll);
+  ['clientes','vagas','prestadores','meses','acessos','solicitacoes','mercado','centros','notas','contratos','mesnotas','lembretes','lembretes_feitos','comunicados'].forEach(coll);
+  db.doc('config/comunicados').onSnapshot(d=>{S.comCfg=d.exists?Object.assign({},d.data()):null;render()},onErr);
   db.doc('config/feriados').onSnapshot(d=>{S.feriados=d.exists?Object.assign({},d.data()):null;_ferMemo={};render()},onErr);
   db.doc('config/lembretes').onSnapshot(d=>{S.lemCfg=d.exists?Object.assign({},d.data()):null;render()},onErr);
   db.doc('config/fiscal').onSnapshot(d=>{S.fiscal=d.exists?Object.assign({},d.data()):null;AUD.srv['config/fiscal']=clone(S.fiscal);S.loaded.fiscal=true;render()},onErr);
