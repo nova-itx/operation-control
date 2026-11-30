@@ -60,6 +60,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .brandbar #who .small{color:#fff}.brandbar #who small{color:rgb(255 255 255 / .75)}
 .brandbar #who img{box-shadow:0 0 0 2px rgb(255 255 255 / .5)}
 .navbar{background:var(--surface);border-bottom:1px solid var(--line)}
+html[data-ambiente="teste"]{--brand:#b3261e;--brand-deep:#b3261e}
+html[data-ambiente="teste"] .brandbar .btxt .eyebrow::after{content:" · AMBIENTE DE TESTE";color:#fff;font-weight:700}
+html[data-ambiente="teste"] .tab[aria-selected="true"]{border-bottom-color:#b3261e}
 @media (max-width:560px){.brandbar .bsep{display:none}.brandbar .brand{flex-direction:column;align-items:flex-start;gap:6px}.brandbar .logo{height:20px}}
 .wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);box-shadow:0 1px 0 var(--line),0 6px 18px rgb(11 26 74 / .06)}
