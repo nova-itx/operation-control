@@ -1,5 +1,6 @@
 // Comunicados por e-mail aos prestadores (prazo da nota fiscal).
-// Roda todo dia às 8h de Brasília pela rotina da Vercel (vercel.json) e também pelos botões da tela
+// Roda de hora em hora pela agenda do Supabase (supabase/agendamento_comunicados.sql) e só envia
+// a partir da hora configurada na tela. Também atende os botões da tela
 // Lembretes > Comunicados aos prestadores. Envia pelo Microsoft 365 (Microsoft Graph, permissão Mail.Send).
 // Fora da produção, nenhum e-mail vai para prestadores: tudo é desviado para quem clicou.
 import { createClient } from '@supabase/supabase-js';
@@ -12,6 +13,7 @@ const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quint
 
 export const PADRAO = {
   ativo: false,
+  hora: '08:00',
   remetente: 'financeiro@novaitx.com.br',
   nFim: 3,
   diasAviso: 3,
@@ -143,10 +145,12 @@ async function rodarResumo(sb, k, ctx, opts) {
 /* rotina diária: confere o mês atual e o anterior (o resumo pode cair no mês seguinte) */
 async function rotina(sb, opts) {
   const hoje = hojeBR(); const res = [];
+  const horaBR = new Date(Date.now() - 3 * 3600e3).getUTCHours();
   const ant = somar(hoje.slice(0, 7) + '-01', -1).slice(0, 7);
   for (const k of [ant, hoje.slice(0, 7)]) {
     const ctx = await contexto(sb, k);
     if (!ctx.cfg.ativo) return [{ aviso: 'Comunicados desligados.' }];
+    if (horaBR < (+String(ctx.cfg.hora || '08').slice(0, 2) || 0)) return [{ aviso: 'Ainda não é a hora configurada.' }];
     const d = ctx.datas;
     if (d.aviso === hoje) res.push({ k, etapa: 'aviso', ...(await rodarEtapa(sb, k, 'aviso', ctx, opts)) });
     if (d.ultimo === hoje) res.push({ k, etapa: 'ultimo', ...(await rodarEtapa(sb, k, 'ultimo', ctx, opts)) });
@@ -158,6 +162,7 @@ async function rotina(sb, opts) {
 async function quem(req, sb) {
   const h = req.headers.authorization || '';
   if (process.env.CRON_SECRET && h === `Bearer ${process.env.CRON_SECRET}`) return { rotina: true };
+  if (h.startsWith('Bearer tick:')) { const { data } = await sb.rpc('comunicados_token'); return data && h === 'Bearer tick:' + data ? { rotina: true } : null; }
   const tk = h.replace(/^Bearer\s+/i, ''); if (!tk) return null;
   const { data: { user } } = await sb.auth.getUser(tk); if (!user) return null;
   const a = await getDoc(sb, 'acessos', user.id);
@@ -170,8 +175,7 @@ export default async function handler(req, res) {
   const q = await quem(req, sb);
   if (!q) return res.status(401).send('Não autorizado.');
   try {
-    if (req.method !== 'POST') {
-      if (!q.rotina) return res.status(405).send('Use POST.');
+    if (q.rotina) {
       if (!PRODUCAO) return res.status(200).json({ ok: true, aviso: 'Rotina só envia em produção.' });
       return res.status(200).json({ ok: true, resultado: await rotina(sb, { por: 'rotina' }) });
     }
