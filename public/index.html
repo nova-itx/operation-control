@@ -1405,7 +1405,7 @@ function nUtilDoMes(y,m,n){let c=0;const fim=new Date(y,m+1,0,12).getDate();for(
 function utilDoFim(y,m,n){let c=0;for(let d=new Date(y,m+1,0,12).getDate();d>=1;d--){const x=new Date(y,m,d,12);if(util(x)&&++c===n)return isoD(x)}return null}
 const N_FIM=[[1,'Último dia útil'],[2,'Penúltimo dia útil'],[3,'Antepenúltimo dia útil'],...[4,5,6,7,8,9,10].map(n=>[n,n+'º dia útil antes do fim'])];
 const nFimTxt=n=>(N_FIM.find(x=>x[0]===(+n||1))||N_FIM[0])[1].toLowerCase();
-const lemCfg=()=>Object.assign({nf:true,pag:true,contratos:true},(S.lemCfg||{}).auto||{});
+const lemCfg=()=>Object.assign({nf:false,pag:false,contratos:false},(S.lemCfg||{}).auto||{});
 /* datas em que o lembrete acontece entre de e ate (AAAA-MM-DD) */
 function lemDatas(l,de,ate){const out=[];if(!l||l.ativo===false)return out;
   if(l.modo!=='recorrente'){if(l.data&&l.data>=de&&l.data<=ate)out.push(l.data);return out}
