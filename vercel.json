@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [{ "path": "/api/mercado", "schedule": "0 10 * * *" }],
-  "functions": { "api/mercado.js": { "maxDuration": 300 } },
+  "functions": { "api/mercado.js": { "maxDuration": 300 }, "api/comunicados.js": { "maxDuration": 300 } },
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },

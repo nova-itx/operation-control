@@ -187,6 +187,17 @@
     }
   });
 
-  const caps = { db, user, downloads, mcp };
+  /* ---------- chamadas às funções do servidor (comunicados) ---------- */
+  const api = Object.freeze({
+    async post(caminho, corpo) {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session ? session.access_token : '') }, body: JSON.stringify(corpo || {}) });
+      const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { }
+      if (!r.ok) throw new Error((j && j.error) || t.slice(0, 300) || ('Erro ' + r.status));
+      return j || {};
+    }
+  });
+
+  const caps = { db, user, downloads, mcp, api };
   window.claude = Object.freeze({ use: name => pronto.then(ok => (ok && caps[name]) || null) });
 })();
