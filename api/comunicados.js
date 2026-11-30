@@ -84,7 +84,7 @@ async function contexto(sb, k) {
 }
 function montar(tpl, p, k, datas) {
   const y = +k.slice(0, 4), m = +k.slice(5, 7) - 1;
-  const v = { nome: (p.nome || '').split(' ')[0], nome_completo: p.nome || '', razao: p.razao || p.nome || '', mes: `${MESES[m]} de ${y}`, prazo: dtBR(datas.prazo), dia_semana: DIAS[new Date(datas.prazo + 'T12:00:00Z').getUTCDay()], valor: p.valor ? brl(p.valor) : '', valor_linha: p.valor ? `Valor da nota: ${brl(p.valor)}.` : '' };
+  const v = { nome: (p.nome || '').split(' ')[0], nome_completo: p.nome || '', razao: p.razao || p.nome || '', mes: `${MESES[m].charAt(0).toUpperCase() + MESES[m].slice(1)} de ${y}`, prazo: dtBR(datas.prazo), dia_semana: DIAS[new Date(datas.prazo + 'T12:00:00Z').getUTCDay()], valor: p.valor ? brl(p.valor) : '', valor_linha: p.valor ? `Valor da nota: ${brl(p.valor)}.` : '' };
   const sub = t => String(t || '').replace(/\{(\w+)\}/g, (x, c) => v[c] != null ? v[c] : x);
   const corpo = sub(tpl.corpo).replace(/\n{3,}/g, '\n\n').trim();
   return { assunto: sub(tpl.assunto), html: `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5;color:#1a1a1a">${esc(corpo).replace(/\n/g, '<br>')}</div>`, texto: corpo };
