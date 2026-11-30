@@ -60,6 +60,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .brandbar #who .small{color:#fff}.brandbar #who small{color:rgb(255 255 255 / .75)}
 .brandbar #who img{box-shadow:0 0 0 2px rgb(255 255 255 / .5)}
 .navbar{background:var(--surface);border-bottom:1px solid var(--line)}
+.sino{position:relative;appearance:none;background:rgb(255 255 255 / .12);border:1px solid rgb(255 255 255 / .35);color:#fff;border-radius:8px;width:36px;height:34px;display:inline-grid;place-items:center;cursor:pointer;margin-right:6px}.sino:hover{background:rgb(255 255 255 / .22)}.sino-n{position:absolute;top:-6px;right:-6px;background:#e5484d;color:#fff;font:700 10.5px var(--f-body);border-radius:99px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border:2px solid var(--brand)}
 html[data-ambiente="teste"]{--brand:#b3261e;--brand-deep:#b3261e}
 html[data-ambiente="teste"] .brandbar .btxt .eyebrow::after{content:" · AMBIENTE DE TESTE";color:#fff;font-weight:700}
 html[data-ambiente="teste"] .tab[aria-selected="true"]{border-bottom-color:#b3261e}
@@ -263,7 +264,7 @@ function menuNivel(pf,key){return menuOcultos(pf).includes(key)?'oculto':menuLei
 function tabOk(k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('tab:'+k)}
 function subOk(t,k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('sub:'+t+'.'+k)}
 const subsOk=t=>SUBS[t].filter(([k])=>subOk(t,k));
-const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['fiscal','Lançamento Fiscal'],['relatorios','Relatórios'],['config','Configurações'],['acessos','Acessos'],['auditoria','Auditoria']];
+const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['fiscal','Lançamento Fiscal'],['lembretes','Lembretes'],['relatorios','Relatórios'],['config','Configurações'],['acessos','Acessos'],['auditoria','Auditoria']];
 const STATUS={aberto:['Aberto','neutral'],conferindo:['Em conferência','warn'],fechado:['Fechado','good']};
 const CONTRATOS=['PJ','CLT','Estágio'];
 const DEF_SIS={arred:{tipo:'nenhum',casas:2},pctCasas:1,cartoes:'abreviado',padraoImposto:0.0815,padraoMeta:0.25,padraoContrato:'PJ',receitaNovoMes:'anterior',situacaoNovoMes:'aberto',diaPagamento:10};
@@ -274,9 +275,9 @@ const PERMS=[['ver_valores','Ver valores financeiros','Receitas, salários, cust
 const DEF_MATRIZ={diretoria:{ver_valores:true},financeiro:{ver_valores:true,editar_mes:true,fechar_mes:true,editar_salarios:true,registrar_pagamentos:true,editar_vagas:true,editar_clientes:true,editar_centros:true,editar_fiscal:true},operador:{editar_prestadores:true,editar_vagas:true,gerenciar_relatorios:true}};
 const DEP={editar_fiscal:'ver_valores',editar_centros:'ver_valores',registrar_pagamentos:'ver_valores',editar_mes:'ver_valores',fechar_mes:'ver_valores',editar_salarios:'ver_valores'};
 const TAB_PERM={auditoria:'ver_auditoria',acessos:'gerenciar_acessos'};
-const DEF_LISTAS={areas:['Desenvolvimento','Qualidade e testes','Dados','Infraestrutura e DevOps','Gestão e agilidade','Produto e design','Administrativo'],cargos:[],senioridades:['Estagiário','Trainee','Júnior','Pleno','Sênior','Especialista']};
+const DEF_LISTAS={areas:['Desenvolvimento','Qualidade e testes','Dados','Infraestrutura e DevOps','Gestão e agilidade','Produto e design','Administrativo'],cargos:[],senioridades:['Estagiário','Trainee','Júnior','Pleno','Sênior','Especialista'],tiposLembrete:['Fechamento do mês','Emissão de nota fiscal','Guia de ISS','Pagamento de prestadores','Contrato','Reunião','Outro']};
 
-const S={db:null,dbState:'loading',canWrite:true,user:null,me:null,names:{},acessos:[],solicitacoes:[],matriz:null,relcfg:null,relnotas:[],mercado:[],mercInfo:null,reqSent:false,listas:null,sis:null,clientes:[],vagas:[],prestadores:[],meses:[],centros:[],notas:[],contratos:[],mesnotas:[],fiscal:null,loaded:{notas:false,fiscal:false,centros:false,mercado:false,mercInfo:false,me:false,acessos:false,perfis:false,solicitacoes:false,relcfg:false,relnotas:false,config:false,sistema:false,clientes:false,vagas:false,prestadores:false,meses:false}};
+const S={db:null,dbState:'loading',canWrite:true,user:null,me:null,names:{},acessos:[],solicitacoes:[],matriz:null,relcfg:null,relnotas:[],mercado:[],mercInfo:null,reqSent:false,listas:null,sis:null,clientes:[],vagas:[],prestadores:[],meses:[],centros:[],notas:[],contratos:[],mesnotas:[],lembretes:[],lembretes_feitos:[],lemCfg:null,fiscal:null,loaded:{notas:false,fiscal:false,centros:false,mercado:false,mercInfo:false,me:false,acessos:false,perfis:false,solicitacoes:false,relcfg:false,relnotas:false,config:false,sistema:false,clientes:false,vagas:false,prestadores:false,meses:false}};
 {let _cw=true;Object.defineProperty(S,'canWrite',{get(){return _cw&&!telaSoLeitura()},set(v){_cw=!!v},enumerable:true});}
 const now=new Date();
 const UI={tab:'painel',cli:'',year:now.getFullYear(),mes:null,q:'',fStatus:'ativos',hist:{},edSal:{},busca:[],buscaQ:'',rel:null,relMes:null,confirm:null,newCargo:'',newSen:''};
@@ -544,6 +545,7 @@ function vPainel(){
     <div class="kpi"><span class="eyebrow">Margem</span><span class="v ${cls(t.margem)}">${kv(t.margem)}</span><span class="n">${brl(t.margem)}</span></div>
     <div class="kpi"><span class="eyebrow">Prestadores ativos</span><span class="v">${ativos.length}</span><span class="n">${brl(custoAtivo)}/mês</span></div>
   </section>`;
+  h+=lemPainel();
   h+=`<div class="grid2">
     <section class="panel"><div class="ph"><h2>Receita líquida e custo</h2><span class="sub">por mês, ${UI.year}</span></div><div class="pb"><div class="legend"><span><i style="background:var(--s1)"></i>Receita líquida</span><span><i style="background:var(--s2)"></i>Custo dos prestadores</span></div><div class="tw"><div style="min-width:540px">${chartRecCusto(A)}</div></div></div></section>
     <section class="panel"><div class="ph"><h2>Margem % por mês</h2><span class="sub">margem ÷ receita líquida</span></div><div class="pb tw"><div style="min-width:540px">${chartPct(A,meta)}</div></div></section>
@@ -1370,6 +1372,119 @@ function vAcessos(){
   return h;
 }
 
+/* ---------- lembretes ---------- */
+const DIAS_SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const MESES_NOME=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const LEM_ANTES=[[0,'No dia'],[1,'1 dia antes'],[3,'3 dias antes'],[7,'7 dias antes']];
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dObj=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d,12)};
+const addDias=(s,n)=>{const d=dObj(s);d.setDate(d.getDate()+n);return isoD(d)};
+const util=d=>d.getDay()!==0&&d.getDay()!==6;
+function nUtilDoMes(y,m,n){let c=0;const fim=new Date(y,m+1,0,12).getDate();for(let d=1;d<=fim;d++){const x=new Date(y,m,d,12);if(util(x)&&++c===n)return isoD(x)}return null}
+function ultimoUtilDoMes(y,m){for(let d=new Date(y,m+1,0,12).getDate();d>=1;d--){const x=new Date(y,m,d,12);if(util(x))return isoD(x)}return null}
+const lemCfg=()=>Object.assign({nf:true,pag:true,contratos:true},(S.lemCfg||{}).auto||{});
+/* datas em que o lembrete acontece entre de e ate (AAAA-MM-DD) */
+function lemDatas(l,de,ate){const out=[];if(!l||l.ativo===false)return out;
+  if(l.modo!=='recorrente'){if(l.data&&l.data>=de&&l.data<=ate)out.push(l.data);return out}
+  const r=l.rec||{};const ini=l.desde&&l.desde>de?l.desde:de;const fimR=l.ate&&l.ate<ate?l.ate:ate;if(ini>fimR)return out;
+  if(r.freq==='diaria'||r.freq==='semanal'){let d=dObj(ini);const f=dObj(fimR);while(d<=f){const s=isoD(d);if(r.freq==='diaria'?(!r.soUteis||util(d)):(r.dias||[]).includes(d.getDay()))out.push(s);d.setDate(d.getDate()+1)}return out}
+  let y=+ini.slice(0,4),m=+ini.slice(5,7)-1;const yF=+fimR.slice(0,4),mF=+fimR.slice(5,7)-1;
+  while(y<yF||(y===yF&&m<=mF)){let s=null;
+    if(r.freq==='mensal'||(r.freq==='anual'&&m===(+r.mes||1)-1)){
+      if(r.tipoDia==='util')s=nUtilDoMes(y,m,+r.nUtil||1);else if(r.tipoDia==='ultimoUtil')s=ultimoUtilDoMes(y,m);
+      else{const fim=new Date(y,m+1,0,12).getDate();s=isoD(new Date(y,m,Math.min(+r.dia||1,fim),12))}}
+    if(s&&s>=ini&&s<=fimR)out.push(s);m++;if(m>11){m=0;y++}}
+  return out}
+function lemRecTxt(l){if(l.modo!=='recorrente')return l.data?'Uma vez, '+dtBR(l.data):'Uma vez';const r=l.rec||{};
+  const dia=r.tipoDia==='util'?`${r.nUtil||1}º dia útil`:r.tipoDia==='ultimoUtil'?'último dia útil':`dia ${r.dia||1}`;
+  if(r.freq==='diaria')return r.soUteis?'Todo dia útil':'Todos os dias';
+  if(r.freq==='semanal')return'Toda semana: '+((r.dias||[]).slice().sort().map(i=>DIAS_SEM[i]).join(', ')||'nenhum dia');
+  if(r.freq==='mensal')return'Todo mês, '+dia;
+  if(r.freq==='anual')return`Todo ano, ${dia} de ${MESES_NOME[(+r.mes||1)-1]}`;return''}
+/* lembretes automáticos (não são gravados; vêm do cadastro) */
+function lemAutos(){const c=lemCfg();const L=[];
+  if(c.nf)L.push({_id:'auto:nf',auto:true,tipo:'Emissão de nota fiscal',titulo:'Emitir as notas fiscais do mês anterior',desc:'Espelho em Lançamento Fiscal.',modo:'recorrente',rec:{freq:'mensal',tipoDia:'util',nUtil:1},hora:'09:00',antes:0,para:{perfis:['financeiro']},link:{tab:'fiscal'}});
+  if(c.pag){const dias=[...new Set(S.prestadores.filter(p=>p.ativo!==false).map(p=>+p.diaPag||+sis().diaPagamento||10))].sort((a,b)=>a-b);
+    dias.forEach(d=>{const nomes=S.prestadores.filter(p=>p.ativo!==false&&(+p.diaPag||+sis().diaPagamento||10)===d).map(p=>p.nome.split(' ')[0]);L.push({_id:'auto:pag:'+d,auto:true,tipo:'Pagamento de prestadores',titulo:`Pagamento dos prestadores (dia ${d})`,desc:`${nomes.length} ${nomes.length===1?'prestador':'prestadores'}: ${nomes.join(', ')}.`,modo:'recorrente',rec:{freq:'mensal',tipoDia:'dia',dia:d},hora:'09:00',antes:1,para:{perfis:['financeiro']},link:{tab:'relatorios'}})})}
+  if(c.contratos)S.contratos.filter(k=>k.ativo!==false&&k.fim).forEach(k=>{const cl=cliById(k.cliente);L.push({_id:'auto:ct:'+k._id,auto:true,tipo:'Contrato',titulo:`Contrato ${k.nome} vence em ${dtBR(k.fim)}`,desc:(cl?cl.nome+'. ':'')+'Aviso 30 dias antes do fim da vigência.',modo:'unica',data:addDias(k.fim,-30),hora:'09:00',antes:0,para:{perfis:['diretoria']},link:{tab:'cadastro',sub:'vagas'}})});
+  return L}
+const lemTodos=()=>[...(S.lembretes||[]),...lemAutos()];
+const lemFeito=(id,data)=>(S.lembretes_feitos||[]).find(x=>x._id===id.replace(/[^A-Za-z0-9_-]/g,'_')+'__'+data);
+function lemMeu(l){const pf=meuPerfilReal();if(!pf)return false;const p=l.para||{};const ps=p.perfis||[],us=p.pessoas||[];if(!ps.length&&!us.length)return true;return ps.includes(pf)||(S.me&&us.includes(S.me.id))||(pf==='admin'&&ps.length===0)}
+/* ocorrências entre de e ate, com situação */
+function lemOcorr(de,ate,soMeus){const agora=new Date();const hoje=hojeLocal();const hm=String(agora.getHours()).padStart(2,'0')+':'+String(agora.getMinutes()).padStart(2,'0');const out=[];
+  for(const l of lemTodos()){if(soMeus&&!lemMeu(l))continue;
+    for(const d of lemDatas(l,de,ate)){const f=lemFeito(l._id,d);const atras=!f&&(d<hoje||(d===hoje&&(l.hora||'00:00')<hm));out.push({l,d,f,atras,hoje:d===hoje,aviso:!f&&d>hoje&&addDias(d,-(+l.antes||0))<=hoje})}}
+  return out.sort((a,b)=>(a.d+(a.l.hora||'')).localeCompare(b.d+(b.l.hora||'')))}
+function lemPendentes(){const hoje=hojeLocal();return lemOcorr(addDias(hoje,-60),addDias(hoje,7),true).filter(o=>!o.f&&(o.atras||o.hoje||o.aviso))}
+function lemSino(){const n=lemPendentes().length;return`<button type="button" class="sino" data-click="tab" data-key="lembretes" title="${n?n+' '+(n===1?'lembrete pendente':'lembretes pendentes'):'Lembretes'}" aria-label="Lembretes${n?': '+n+' pendentes':''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${n?`<span class="sino-n">${n>99?'99+':n}</span>`:''}</button>`}
+const lemParaTxt=l=>{const p=l.para||{};const a=[...(p.perfis||[]).map(k=>PERFIL_NOME[k]||k),...(p.pessoas||[]).map(id=>{const pr=nomeDe(id);return(pr&&pr.name)||'pessoa'})];return a.length?a.join(', '):'Todos'};
+function lemVinc(l){if(l.link)return'';const v=l.vinc||{};if(!v.tipo||!v.id)return'';const n=v.tipo==='cliente'?(cliById(v.id)||{}).nome:v.tipo==='contrato'?(ktById(v.id)||{}).nome:(prestById(v.id)||{}).nome;return n?`<div class="small muted">${v.tipo==='cliente'?'Cliente':v.tipo==='contrato'?'Contrato':'Prestador'}: ${esc(n)}</div>`:''}
+function lemLinha(o,ed){const l=o.l;const tipoP=`<span class="pill ${l.auto?'neutral':'accent'}">${esc(l.tipo||'Outro')}</span>`;
+  const sit=o.f?`<span class="pill good">concluído</span><div class="small muted">${esc((nomeDe(o.f.por)||{}).name||'')}${o.f.em?' · '+fmtData(o.f.em):''}</div>`:o.atras?'<span class="pill bad">atrasado</span>':o.hoje?'<span class="pill warn">hoje</span>':o.aviso?'<span class="pill warn">em breve</span>':'';
+  const acoes=[o.f?`<button class="btn small ghost" data-click="lemReabrir" data-id="${esc(l._id)}" data-key="${o.d}"${ed}>Reabrir</button>`:`<button class="btn small" data-click="lemConcluir" data-id="${esc(l._id)}" data-key="${o.d}"${ed}>Concluir</button>`,l.link?`<button class="btn small ghost" data-click="lemIr" data-id="${esc(l._id)}">Abrir</button>`:'',!l.auto?`<button class="btn small ghost" data-click="lemEditar" data-id="${esc(l._id)}"${ed}>Editar</button>`:''].filter(Boolean).join(' ');
+  return`<tr${o.f?' style="opacity:.65"':''}><td style="white-space:nowrap"><b>${dtBR(o.d)}</b><div class="small muted">${DIAS_SEM[dObj(o.d).getDay()]}${l.hora?' · '+esc(l.hora):''}</div></td><td>${tipoP}</td><td><b>${esc(l.titulo||'')}</b>${l.desc?`<div class="small muted">${esc(l.desc)}</div>`:''}${lemVinc(l)}</td><td class="small">${esc(lemRecTxt(l))}${+l.antes?`<div class="muted">avisa ${l.antes} ${+l.antes===1?'dia':'dias'} antes</div>`:''}</td><td class="small">${esc(lemParaTxt(l))}</td><td>${sit}</td><td style="white-space:nowrap;text-align:right">${acoes}</td></tr>`}
+function lemNovo(){return{tipo:(listas().tiposLembrete||[])[0]||'Outro',titulo:'',desc:'',modo:'unica',data:hojeLocal(),rec:{freq:'mensal',tipoDia:'dia',dia:+hojeLocal().slice(8,10),dias:[1],mes:+hojeLocal().slice(5,7),nUtil:1},hora:'09:00',antes:0,para:{perfis:[],pessoas:[]},vinc:{},ativo:true}}
+function lemForm(){const d=UI.lemDraft;if(!d)return'';const r=d.rec||{};const tipos=listas().tiposLembrete||[];const id=UI.lemEdit;
+  const sel=(f,opts,v,extra)=>`<select class="cell" id="lf-${f.replace(/\./g,'-')}" data-act="lemf" data-f="${f}"${extra||''}>${opts.map(([k,l])=>`<option value="${esc(k)}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const inp=(f,v,ph,w,type)=>`<input class="cell txt" id="lf-${f.replace(/\./g,'-')}" data-act="lemf" data-f="${f}" value="${esc(v==null?'':v)}" placeholder="${ph||''}" style="${w?`width:${w}px;min-width:${w}px`:''}"${type?` type="${type}"`:''}>`;
+  const fld=(l,c,wide)=>`<div class="field${wide?' wide':''}"><label>${l}</label>${c}</div>`;
+  let quando='';
+  if(d.modo!=='recorrente')quando=fld('Data',inp('data',dtBR(d.data),'DD/MM/AAAA',130));
+  else{quando=fld('Repetir',sel('rec.freq',[['diaria','Todos os dias'],['semanal','Toda semana'],['mensal','Todo mês'],['anual','Todo ano']],r.freq||'mensal'));
+    if(r.freq==='diaria')quando+=fld('Dias',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="rec.soUteis" ${r.soUteis?'checked':''}> só dias úteis</label>`);
+    if(r.freq==='semanal')quando+=fld('Dias da semana',`<div style="display:flex;gap:4px;flex-wrap:wrap">${DIAS_SEM.map((n,i)=>`<label class="tag" style="padding:3px 8px;cursor:pointer"><input type="checkbox" data-act="lemf" data-f="rec.dias" data-v="${i}" ${(r.dias||[]).includes(i)?'checked':''}> ${n}</label>`).join('')}</div>`,true);
+    if(r.freq==='mensal'||r.freq==='anual'){if(r.freq==='anual')quando+=fld('Mês',sel('rec.mes',MESES_NOME.map((n,i)=>[i+1,n]),r.mes||1));
+      quando+=fld('Dia',sel('rec.tipoDia',[['dia','Dia do mês'],['util','Dia útil'],['ultimoUtil','Último dia útil']],r.tipoDia||'dia'));
+      if((r.tipoDia||'dia')==='dia')quando+=fld('Dia do mês',inp('rec.dia',r.dia||1,'1 a 31',80));
+      if(r.tipoDia==='util')quando+=fld('Qual dia útil',sel('rec.nUtil',[1,2,3,4,5,6,7,8,9,10].map(n=>[n,n+'º dia útil']),r.nUtil||1))}
+    quando+=fld('A partir de (opcional)',inp('desde',dtBR(d.desde),'DD/MM/AAAA',130))+fld('Até (opcional)',inp('ate',dtBR(d.ate),'DD/MM/AAAA',130))}
+  const pessoas=S.acessos.filter(a=>PERFIL_NOME[a.perfil]);
+  const para=`<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:10px;flex-wrap:wrap">${PERFIS.map(([k,l])=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="lemf" data-f="para.perfis" data-v="${k}" ${((d.para||{}).perfis||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div>${pessoas.length?`<div style="display:flex;gap:10px;flex-wrap:wrap" class="small">${pessoas.map(a=>{const pr=nomeDe(a._id);return`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="lemf" data-f="para.pessoas" data-v="${esc(a._id)}" ${((d.para||{}).pessoas||[]).includes(a._id)?'checked':''}> ${esc((pr&&pr.name)||'Pessoa')}</label>`}).join('')}</div>`:''}<span class="hint">Sem nada marcado, o lembrete vale para todos.</span></div>`;
+  const vt=(d.vinc||{}).tipo||'';const vOpts=vt==='cliente'?S.clientes.map(c=>[c._id,c.nome]):vt==='contrato'?S.contratos.filter(k=>k.ativo!==false).map(k=>[k._id,k.nome]):vt==='prestador'?S.prestadores.filter(p=>p.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(p=>[p._id,p.nome]):[];
+  return`<section class="panel"><div class="ph"><h2>${id?'Editar lembrete':'Novo lembrete'}</h2></div><div class="pb" style="display:flex;flex-direction:column;gap:14px"><div class="fisgrid">
+    ${fld('Tipo',sel('tipo',[...new Set([...tipos,d.tipo].filter(Boolean))].map(t=>[t,t]),d.tipo))}
+    ${fld('Título',inp('titulo',d.titulo,'ex.: Conferir horas do mês'),true)}
+    ${fld('Descrição (opcional)',inp('desc',d.desc,''),true)}
+    ${fld('Quando',sel('modo',[['unica','Data fixa'],['recorrente','Recorrente']],d.modo))}
+    ${quando}
+    ${fld('Hora',inp('hora',d.hora,'09:00',90,'time'))}
+    ${fld('Avisar',sel('antes',LEM_ANTES,d.antes||0))}
+    ${fld('Vincular a (opcional)',sel('vinc.tipo',[['','Nada'],['cliente','Cliente'],['contrato','Contrato'],['prestador','Prestador']],vt))}
+    ${vt?fld(vt==='cliente'?'Cliente':vt==='contrato'?'Contrato':'Prestador',sel('vinc.id',[['','Escolha…'],...vOpts],(d.vinc||{}).id||'')):''}
+    ${fld('Situação',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="ativo" ${d.ativo!==false?'checked':''}> Ativo</label>`)}
+    ${fld('Para quem',para,true)}
+  </div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" data-click="lemSalvar">Salvar</button><button class="btn" data-click="lemCancelar">Cancelar</button>${id?`<span class="spacer"></span><button class="btn ghost danger" data-click="ask" data-id="lem:${esc(id)}">Excluir lembrete</button>`:''}</div></div></section>`}
+function vLembretes(){if(!UI.lemVer)UI.lemVer=meuPerfilReal()==='admin'?'todos':'meus';const ed=S.canWrite?'':' disabled';const hoje=hojeLocal();let h='';
+  h+=`<div class="toolbar" style="margin-bottom:4px"><button class="btn primary" data-click="lemNovo"${ed}>+ Novo lembrete</button><span class="spacer"></span><div class="subnav" role="radiogroup" aria-label="Mostrar">${[['meus','Meus lembretes'],['todos','Todos']].map(([k,l])=>`<button class="subtab" role="radio" aria-checked="${UI.lemVer===k}" aria-selected="${UI.lemVer===k}" data-click="lemVer" data-key="${k}">${l}</button>`).join('')}</div></div>`;
+  h+=lemForm();
+  if(!UI.lemVer)UI.lemVer=meuPerfilReal()==='admin'?'todos':'meus';const soMeus=UI.lemVer==='meus';const oc=lemOcorr(addDias(hoje,-60),addDias(hoje,30),soMeus);
+  const atr=oc.filter(o=>!o.f&&o.atras&&!o.hoje),hj=oc.filter(o=>o.hoje),prox=oc.filter(o=>o.d>hoje);
+  const TH='<thead><tr><th>Data</th><th>Tipo</th><th>Lembrete</th><th>Repetição</th><th>Para</th><th>Situação</th><th></th></tr></thead>';
+  const bloco=(t,sub,arr,vazio)=>`<section class="panel"><div class="ph"><h2>${t}</h2><span class="sub">${sub}</span></div>${arr.length?`<div class="tw"><table class="t">${TH}<tbody>${arr.map(o=>lemLinha(o,ed)).join('')}</tbody></table></div>`:`<div class="empty">${vazio}</div>`}</section>`;
+  if(atr.length)h+=bloco('Atrasados',`${atr.length} sem conclusão nos últimos 60 dias`,atr,'');
+  h+=bloco('Hoje',dtBR(hoje),hj,'Nada para hoje.');
+  h+=bloco('Próximos 30 dias','até '+dtBR(addDias(hoje,30)),prox,'Nenhum lembrete nos próximos 30 dias.');
+  const cad=(S.lembretes||[]).filter(l=>!soMeus||lemMeu(l)).sort((a,b)=>String(a.titulo).localeCompare(b.titulo,'pt-BR'));
+  h+=`<section class="panel"><div class="ph"><h2>Lembretes cadastrados</h2><span class="sub">${cad.length} ${cad.length===1?'lembrete':'lembretes'}</span></div>${cad.length?`<div class="tw"><table class="t"><thead><tr><th>Tipo</th><th>Lembrete</th><th>Repetição</th><th>Hora</th><th>Para</th><th>Situação</th><th></th></tr></thead><tbody>${cad.map(l=>`<tr${l.ativo===false?' class="inativo"':''}><td><span class="pill accent">${esc(l.tipo||'Outro')}</span></td><td><b>${esc(l.titulo||'')}</b>${l.desc?`<div class="small muted">${esc(l.desc)}</div>`:''}${lemVinc(l)}</td><td class="small">${esc(lemRecTxt(l))}</td><td>${esc(l.hora||'')}</td><td class="small">${esc(lemParaTxt(l))}</td><td>${l.ativo===false?'<span class="pill neutral">pausado</span>':'<span class="pill good">ativo</span>'}</td><td style="text-align:right"><button class="btn small" data-click="lemEditar" data-id="${esc(l._id)}"${ed}>Editar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum lembrete cadastrado. Clique em "+ Novo lembrete".</div>'}</section>`;
+  const adm=meuPerfilReal()==='admin'&&!UI.verComo;const c=lemCfg();const EA=adm&&S.canWrite?'':' disabled';
+  h+=`<div class="grid2"><section class="panel"><div class="ph"><h2>Lembretes automáticos</h2><span class="sub">criados a partir do cadastro</span></div><div class="pb" style="display:flex;flex-direction:column;gap:10px">${[['nf','Emissão das notas fiscais','1º dia útil de cada mês, às 9h, para o Financeiro.'],['pag','Pagamento dos prestadores','Um dia antes de cada dia de pagamento cadastrado, para o Financeiro.'],['contratos','Fim de vigência de contrato','30 dias antes do fim de cada contrato ativo, para a Diretoria.']].map(([k,l,dsc])=>`<label class="opt"><input type="checkbox" data-act="lemauto" data-f="${k}" ${c[k]?'checked':''}${EA}><span>${l}<small>${dsc}</small></span></label>`).join('')}<p class="note">${adm?'Só o Administrador liga e desliga.':'Configurado pelo Administrador.'} Dias úteis consideram só sábados e domingos; feriados não são descontados.</p></div></section>
+  <section class="panel"><div class="ph"><h2>Tipos de lembrete</h2></div><div class="pb" style="display:flex;flex-direction:column;gap:12px"><div class="taglist">${(listas().tiposLembrete||[]).map((x,i)=>`<span class="tag">${esc(x)}<button data-click="ask" data-id="lst:tiposLembrete|${i}" aria-label="Remover ${esc(x)}"${ed}>×</button></span>`).join('')}</div><div class="toolbar"><input class="cell txt" id="ntl" placeholder="Novo tipo" aria-label="Novo tipo"${ed}><button class="btn small" data-click="addLista" data-kind="tiposLembrete" data-input="ntl"${ed}>Adicionar</button></div></div></section></div>`;
+  return h}
+function lemPainel(){const hoje=hojeLocal();const oc=lemOcorr(addDias(hoje,-60),addDias(hoje,7),true).filter(o=>!o.f&&(o.atras||o.d>=hoje)).slice(0,8);if(!oc.length)return'';
+  return`<section class="panel"><div class="ph"><h2>Próximos lembretes</h2><span class="sub">atrasados e próximos 7 dias</span><span class="spacer"></span><button class="btn small" data-click="tab" data-key="lembretes">Ver todos</button></div><div class="tw"><table class="t"><tbody>${oc.map(o=>`<tr><td style="white-space:nowrap"><b>${dtBR(o.d)}</b>${o.l.hora?' <span class="small muted">'+esc(o.l.hora)+'</span>':''}</td><td><span class="pill ${o.l.auto?'neutral':'accent'}">${esc(o.l.tipo||'')}</span></td><td>${esc(o.l.titulo||'')}</td><td>${o.atras?'<span class="pill bad">atrasado</span>':o.hoje?'<span class="pill warn">hoje</span>':''}</td></tr>`).join('')}</tbody></table></div></section>`}
+function lemSet(o,f,v){const ks=f.split('.');let c=o;for(let i=0;i<ks.length-1;i++){c[ks[i]]=c[ks[i]]||{};c=c[ks[i]]}c[ks[ks.length-1]]=v}
+function lemCampo(t){const d=UI.lemDraft;if(!d)return;const f=t.dataset.f;
+  if(t.type==='checkbox'&&t.dataset.v!=null){const ks=f.split('.');const obj=ks.length>1?(d[ks[0]]=d[ks[0]]||{}):d;const k=ks[ks.length-1];const v=f==='rec.dias'?+t.dataset.v:t.dataset.v;const s=new Set(obj[k]||[]);t.checked?s.add(v):s.delete(v);obj[k]=[...s];render();return}
+  if(t.type==='checkbox'){lemSet(d,f,t.checked);render();return}
+  let v=t.value;
+  if(f==='data'||f==='desde'||f==='ate'){if(!v.trim()){if(f!=='data')delete d[f];render();return}const iso=dtISO(v);if(!iso){toast('Data inválida. Use DD/MM/AAAA.');render();return}v=iso.slice(0,10)}
+  if(['antes','rec.dia','rec.mes','rec.nUtil'].includes(f))v=+v||0;
+  if(f==='rec.dia'&&(v<1||v>31)){toast('Informe um dia entre 1 e 31.');render();return}
+  if(f==='vinc.tipo')d.vinc={tipo:v};
+  else lemSet(d,f,v);
+  render()}
+
 /* ---------- render ---------- */
 function allLoaded(){return Object.values(S.loaded).every(Boolean)}
 function render(){
@@ -1380,7 +1495,7 @@ function render(){
   const pf=meuPerfil();const vis=tabsVisiveis();if(pf&&vis.length&&!vis.some(t=>t[0]===UI.tab))UI.tab=vis[0][0];
   document.getElementById('tabs').innerHTML=(pf?vis:[]).map(([k,l])=>`<button class="tab" role="tab" aria-selected="${UI.tab===k}" data-click="tab" data-key="${k}">${l}</button>`).join('');
   document.body.classList.toggle('num-full',sis().cartoes==='completo');
-  const who=document.getElementById('who');if(who){who.innerHTML=S.me&&S.me.id?`<img src="${esc(S.me.avatarUrl)}" alt="" width="26" height="26" style="border-radius:50%"><div class="who" style="min-width:0"><span class="small">${esc(S.me.name||'Você')}</span>${pf?`<small>${PERFIL_NOME[pf]}${UI.verComo?' (simulação)':''}</small>`:'<small>sem perfil</small>'}</div>`+(meuPerfilReal()==='admin'?`<label class="eyebrow" for="verComo" style="margin-left:10px">Ver como</label><select id="verComo" class="sel" title="Veja o sistema como outro perfil vê. Nada pode ser alterado durante a simulação.">${PERFIS.map(([k,l])=>`<option value="${k==='admin'?'':k}" ${(UI.verComo||'')===(k==='admin'?'':k)?'selected':''}>${k==='admin'?l+' (você)':l}</option>`).join('')}</select>`:''):''}
+  const who=document.getElementById('who');if(who){who.innerHTML=S.me&&S.me.id?(pf?lemSino():'')+`<img src="${esc(S.me.avatarUrl)}" alt="" width="26" height="26" style="border-radius:50%"><div class="who" style="min-width:0"><span class="small">${esc(S.me.name||'Você')}</span>${pf?`<small>${PERFIL_NOME[pf]}${UI.verComo?' (simulação)':''}</small>`:'<small>sem perfil</small>'}</div>`+(meuPerfilReal()==='admin'?`<label class="eyebrow" for="verComo" style="margin-left:10px">Ver como</label><select id="verComo" class="sel" title="Veja o sistema como outro perfil vê. Nada pode ser alterado durante a simulação.">${PERFIS.map(([k,l])=>`<option value="${k==='admin'?'':k}" ${(UI.verComo||'')===(k==='admin'?'':k)?'selected':''}>${k==='admin'?l+' (você)':l}</option>`).join('')}</select>`:''):''}
   document.querySelectorAll('.top .ctl.filtro').forEach(el=>el.hidden=!pf);
   const app=document.getElementById('app');
   const ae=document.activeElement;let keep=null;if(ae&&ae.id&&app.contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))keep={id:ae.id,val:ae.value,dirty:ae.dataset.dirty==='1',s:ae.selectionStart,e:ae.selectionEnd};
@@ -1392,7 +1507,7 @@ function render(){
   else if(S.dbState!=='none'&&(!S.me||!S.me.id))h+=`<section class="panel"><div class="empty"><p><b>Não foi possível identificar quem está acessando.</b></p><p>Saia e entre de novo com a sua conta Microsoft da Nova ITX.</p></div></section>`;
   else if(S.dbState!=='none'&&!pf){h+=`<section class="panel"><div class="empty" style="max-width:560px;margin:0 auto"><p><b>Seu acesso ainda não foi liberado.</b></p><p>Você entrou como ${esc(S.me.name||'usuário sem nome')}. ${S.reqOk?'Seu pedido foi enviado aos administradores.':'Peça a um administrador do sistema para liberar seu perfil.'} Quando o perfil for liberado, esta página atualiza sozinha.</p></div></section>`;pedirAcesso()}
   else if(S.dbState!=='none'&&!S.clientes.length&&!(UI.tab==='cadastro'&&UI.cadSub==='clientes')&&UI.tab!=='config'&&UI.tab!=='acessos'&&UI.tab!=='relatorios')h+=`<section class="panel"><div class="empty"><p><b>Nenhum cliente cadastrado ainda.</b></p><p>Comece em Controle Operacional > Clientes, depois cadastre as vagas e os prestadores e crie o primeiro mês.</p>${P('editar_clientes')?'<button class="btn primary" data-click="tab" data-key="clientes">Cadastrar cliente</button>':''}</div></section>`;
-  else h+=({painel:vPainel,mes:vMes,prestadores:vCadastro,cadastro:vCadastro,vagas:vCadastro,clientes:vClientes,config:vConfig,acessos:vAcessos,relatorios:vRelatorios,auditoria:vAuditoria,fiscal:vFiscal}[UI.tab]||vPainel)();
+  else h+=({painel:vPainel,mes:vMes,prestadores:vCadastro,cadastro:vCadastro,vagas:vCadastro,clientes:vClientes,config:vConfig,acessos:vAcessos,lembretes:vLembretes,relatorios:vRelatorios,auditoria:vAuditoria,fiscal:vFiscal}[UI.tab]||vPainel)();
   app.innerHTML=h;
   if(keep){const el=document.getElementById(keep.id);if(el){if(keep.dirty){el.value=keep.val;el.dataset.dirty='1'}el.focus({preventScroll:true});try{if(el.setSelectionRange&&keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
 }
@@ -1407,6 +1522,8 @@ document.addEventListener('change',e=>{
   if(t.id==='fisMesSel'){UI.fisMes=t.value;render();return}
   if(t.id==='conv-perfil'){UI.convPerfil=t.value;return}
   if(t.id==='verComo'){setVerComo(t.value);return}
+  if(t.dataset&&t.dataset.act==='lemf'){lemCampo(t);return}
+  if(t.dataset&&t.dataset.act==='lemauto'){if(!S.canWrite||meuPerfil()!=='admin'){render();return}const cur=clone(S.lemCfg||{});cur.auto=Object.assign({},lemCfg(),{[t.dataset.f]:t.checked});S.lemCfg=cur;render();setDoc('config/lembretes',cur);toast(t.checked?'Lembrete automático ligado.':'Lembrete automático desligado.');return}
   if(t.dataset&&t.dataset.act==='menu'){if(!S.canWrite||meuPerfil()!=='admin'){toast('Só o Administrador altera menus e abas.');render();return}const[pf,key]=t.dataset.f.split('|');const v=t.value;const cur=clone(S.menus||{});const o=new Set(((cur[pf]||{}).ocultos)||[]),l=new Set(((cur[pf]||{}).leitura)||[]);o.delete(key);l.delete(key);if(v==='oculto')o.add(key);else if(v==='ver')l.add(key);cur[pf]={ocultos:[...o].sort(),leitura:[...l].sort()};S.menus=cur;render();setDoc('perfis/menus',cur);toast(`${PERFIL_NOME[pf]}: ${v==='oculto'?'oculto':v==='ver'?'só visualizar':'pode editar'}.`);return}
   if(t.id==='relSortSel'){UI.relSort=UI.relSort||{};if(t.value)UI.relSort[UI.rel]={col:t.value,dir:(UI.relSort[UI.rel]||{}).dir||'asc'};else delete UI.relSort[UI.rel];saveUI();render();return}
   if(t.dataset&&t.dataset.act==='mnota'){if(!S.canWrite||!P('editar_mes')){render();return}const k=t.dataset.key;const v=t.value.trim();patch('mesnotas',k,o=>{o.mes=k;if(v)o.texto=v;else delete o.texto},true);toast('Anotação do mês salva.');return}
@@ -1498,6 +1615,21 @@ function doAction(a,d){
     case'addUser':{const sel=document.getElementById('np-'+d.id);const pf=sel&&sel.value;if(!PERFIL_NOME[pf])break;patch('acessos',d.id,o=>Object.assign(o,{perfil:pf,desde:new Date().toISOString(),por:S.me.id}),true);UI.busca=[];UI.buscaQ='';if(S.solicitacoes.some(x=>x._id===d.id))remove('solicitacoes',d.id);toast(`Acesso liberado como ${PERFIL_NOME[pf]}.`);break}
     case'liberar':{const sel=document.getElementById('sp-'+d.id);const pf=sel&&sel.value;if(!PERFIL_NOME[pf])break;patch('acessos',d.id,o=>Object.assign(o,{perfil:pf,desde:new Date().toISOString(),por:S.me.id}),true);remove('solicitacoes',d.id);toast(`Acesso liberado como ${PERFIL_NOME[pf]}.`);break}
     case'recusar':remove('solicitacoes',d.id);toast('Pedido recusado.');break;
+    case'lemVer':UI.lemVer=d.key;render();break;
+    case'lemNovo':if(!S.canWrite)break;UI.lemEdit=null;UI.lemDraft=lemNovo();render();window.scrollTo({top:0});setTimeout(()=>{const el=document.getElementById('lf-titulo');if(el)el.focus()},60);break;
+    case'lemEditar':{if(!S.canWrite)break;const l=(S.lembretes||[]).find(x=>x._id===d.id);if(!l)break;UI.lemEdit=l._id;const c=clone(l);delete c._id;UI.lemDraft=Object.assign(lemNovo(),c,{rec:Object.assign(lemNovo().rec,c.rec||{}),para:Object.assign({perfis:[],pessoas:[]},c.para||{})});render();window.scrollTo({top:0});break}
+    case'lemCancelar':UI.lemDraft=null;UI.lemEdit=null;render();break;
+    case'lemSalvar':{if(!S.canWrite)break;const dr=UI.lemDraft;if(!dr)break;const vt=document.getElementById('lf-titulo');if(vt&&vt.value.trim()!==dr.titulo)dr.titulo=vt.value.trim();
+      if(!String(dr.titulo||'').trim()){toast('Informe o título do lembrete.');break}
+      if(dr.modo!=='recorrente'&&!dr.data){toast('Informe a data.');break}
+      if(dr.modo==='recorrente'&&(dr.rec||{}).freq==='semanal'&&!((dr.rec||{}).dias||[]).length){toast('Escolha pelo menos um dia da semana.');break}
+      if(!/^\d{2}:\d{2}$/.test(dr.hora||'')){toast('Informe a hora, por exemplo 09:00.');break}
+      const id=UI.lemEdit||newId('lem-');const body=clone(dr);if(body.modo!=='recorrente')delete body.rec;else delete body.data;body.atualizadoEm=new Date().toISOString();body.por=S.me&&S.me.id;
+      patch('lembretes',id,o=>{for(const k of Object.keys(o))if(k!=='_id')delete o[k];Object.assign(o,body)},true);UI.lemDraft=null;UI.lemEdit=null;toast('Lembrete salvo.');render();break}
+    case'lemConcluir':{if(!S.canWrite)break;const fid=d.id.replace(/[^A-Za-z0-9_-]/g,'_')+'__'+d.key;patch('lembretes_feitos',fid,o=>Object.assign(o,{lembrete:d.id,data:d.key,por:S.me&&S.me.id,em:new Date().toISOString()}),true);toast('Lembrete concluído.');break}
+    case'lemReabrir':{if(!S.canWrite)break;const fid=d.id.replace(/[^A-Za-z0-9_-]/g,'_')+'__'+d.key;remove('lembretes_feitos',fid);toast('Lembrete reaberto.');break}
+    case'lemIr':{const l=lemTodos().find(x=>x._id===d.id);if(!l||!l.link)break;UI.tab=l.link.tab;if(l.link.sub)UI.cadSub=l.link.sub;saveUI();render();window.scrollTo({top:0});break}
+    case'delLem':UI.confirm=null;remove('lembretes',d.id);UI.lemDraft=null;UI.lemEdit=null;toast('Lembrete excluído.');break;
     case'sairVerComo':setVerComo('');toast('Você voltou ao perfil Administrador.');break;
     case'expCodigo':{if(!S.me||!S.me.isOwner)break;(async()=>{let html='';try{const r=await fetch(location.href,{cache:'no-store'});if(r.ok)html=await r.text()}catch(e){}if(!/<script/i.test(html))html='<!doctype html>\n'+document.documentElement.outerHTML;const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl){toast('O download não está disponível nesta visualização.');return}await dl.save({filename:'gestao-prestadores-novaitx.html',data:html})})().catch(e=>{if(!e||e.code!=='declined')toast('Não foi possível baixar o código.')});break}
     case'expDados':{if(!S.me||!S.me.isOwner||!S.db)break;toast('Reunindo os dados…');(async()=>{const cols=['clientes','contratos','vagas','prestadores','meses','mesnotas','notas','centros','auditoria','config','mercado','relconfig','relnotas','perfis','acessos','solicitacoes','convites'];const out={exportadoEm:new Date().toISOString(),colecoes:{}};for(const c of cols){try{const sn=await S.db.collection(c).limit(1000).get();out.colecoes[c]={};sn.docs.forEach(d=>{out.colecoes[c][d.id]=d.data()})}catch(e){out.colecoes[c]={_erro:String((e&&e.code)||e)}}}const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl){toast('O download não está disponível nesta visualização.');return}await dl.save({filename:'dados-novaitx-'+hojeLocal()+'.json',data:JSON.stringify(out,null,1)});toast('Dados baixados.')})().catch(e=>{if(!e||e.code!=='declined')toast('Não foi possível baixar os dados.')});break}
@@ -1626,6 +1758,7 @@ function pedirConfirmacao(d){const raw=String(d.id||'');const ix=raw.indexOf(':'
       case'ld':{const p=prestD(a1);const x=lideresP(p)[+a2]||{};m={acao:'delLider',d:{id:a1,i:a2},titulo:'Remover líder',msg:`Deseja remover ${x.nome||'este líder'} da lista de líderes de ${p?p.nome:''}? A remoção só é gravada ao clicar em Salvar alterações.`};break}
       case'pcc':{const p=prestD(a1);const x=p?ccSplitP(p)[+a2]:null;m={acao:'delPCC',d:{id:a1,i:a2},titulo:'Remover centro de custo',msg:`Deseja remover ${x?ccNome(x.cc):'este centro de custo'} de ${p?p.nome:''}? Os meses abertos a partir de ${ymLabel(curYM())} são atualizados; meses passados e fechados não mudam.`};break}
       case'pc':{const p=prestD(a1);const h=p?cliHist(p):[];const x=h[+a2];const c=x&&cliById(x.cliente);m={acao:'delPcli',d:{id:a1,i:a2},titulo:'Remover registro de cliente',msg:`Deseja remover o registro de ${c?c.nome:'cliente'} do histórico de ${p?p.nome:''}?`};break}
+    case'lem':{const l=(S.lembretes||[]).find(x=>x._id===id);m={acao:'delLem',d:{id},titulo:'Excluir lembrete',msg:`Deseja excluir o lembrete "${l?l.titulo:''}"? As conclusões já registradas ficam no histórico.`};break}
     case'sol':{const pr=nomeDe(id);m={acao:'recusar',d:{id},titulo:'Recusar pedido de acesso',msg:`Deseja recusar o pedido de acesso de ${(pr&&pr.name)||'esta pessoa'}?`};break}
   }
   if(!m)return;UI.modal=m;UI.modalVolta=document.activeElement;{const tp=document.getElementById('tip');if(tp)tp.hidden=true}const el=document.getElementById('modal');
@@ -1658,7 +1791,8 @@ async function start(){
   const coll=name=>db.collection(name).onSnapshot(snap=>{S[name]=snap.docs.map(d=>Object.assign({_id:d.id},d.data()));if(name==='prestadores'&&UI.novos)for(const id in UI.novos){if(S.prestadores.some(p=>p._id===id))delete UI.novos[id];else S.prestadores.push(UI.novos[id])}S.loaded[name]=true;if(name==='acessos')registrarDono();if(name==='acessos'||name==='solicitacoes')aplicarConvites();render()},onErr);
   db.doc('config/listas').onSnapshot(d=>{S.listas=d.exists?Object.assign({},d.data()):null;AUD.srv['config/listas']=clone(S.listas);S.loaded.config=true;render()},onErr);
   db.doc('config/sistema').onSnapshot(d=>{S.sis=d.exists?Object.assign({},d.data()):null;AUD.srv['config/sistema']=clone(S.sis);S.loaded.sistema=true;render()},onErr);
-  ['clientes','vagas','prestadores','meses','acessos','solicitacoes','mercado','centros','notas','contratos','mesnotas'].forEach(coll);
+  ['clientes','vagas','prestadores','meses','acessos','solicitacoes','mercado','centros','notas','contratos','mesnotas','lembretes','lembretes_feitos'].forEach(coll);
+  db.doc('config/lembretes').onSnapshot(d=>{S.lemCfg=d.exists?Object.assign({},d.data()):null;render()},onErr);
   db.doc('config/fiscal').onSnapshot(d=>{S.fiscal=d.exists?Object.assign({},d.data()):null;AUD.srv['config/fiscal']=clone(S.fiscal);S.loaded.fiscal=true;render()},onErr);
   db.doc('config/mercado').onSnapshot(d=>{S.mercInfo=d.exists?Object.assign({},d.data()):null;S.loaded.mercInfo=true;render()},onErr);
   db.doc('relconfig/acesso').onSnapshot(d=>{S.relcfg=d.exists?Object.assign({},d.data()):null;AUD.srv['relconfig/acesso']=clone(S.relcfg);S.loaded.relcfg=true;render()},onErr);
