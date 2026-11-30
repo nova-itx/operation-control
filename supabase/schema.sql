@@ -134,6 +134,9 @@ grant execute on function public.meu_perfil() to authenticated;
 grant execute on function public.pode_ler(text, text) to authenticated;
 grant execute on function public.pode_escrever(text, text) to authenticated;
 
+-- conta de serviço (funções da Vercel: tabela de mercado e comunicados)
+grant select, insert, update, delete on public.docs, public.usuarios, public.pre_acessos to service_role;
+
 -- 7. Atualização em tempo real
 do $$ begin
   alter publication supabase_realtime add table public.docs;
