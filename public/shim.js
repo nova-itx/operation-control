@@ -39,8 +39,8 @@
   }
 
   const pronto = (async () => {
-    const cfg = await fetch('/api/config').then(r => r.json());
-    if (cfg.ambiente !== 'producao') { document.documentElement.dataset.ambiente = 'teste'; document.title = '[TESTE] ' + document.title; }
+    const cfg = await fetch('/api/config', { cache: 'no-store' }).then(r => r.json());
+    if (cfg.ambiente === 'teste') { document.documentElement.dataset.ambiente = 'teste'; document.title = '[TESTE] ' + document.title; }
     sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { telaLogin(); return false; }
