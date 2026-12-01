@@ -1152,7 +1152,7 @@ function vConfig(){
   `}${UI.cfgSub==='contratacao'?'':`<section class="panel"><div class="ph"><h2>Como a margem é calculada</h2></div><div class="pb"><p class="note" style="max-width:76ch">Para cada vaga: <b>receita líquida</b> = receita − impostos do cliente. <b>Custo</b> = soma do que é pago a todas as pessoas que atuam na vaga no mês. <b>Margem</b> = receita líquida − custo, e <b>margem %</b> = margem ÷ receita líquida. Vagas de apoio têm custo sem receita e reduzem a margem do cliente. O arredondamento escolhido acima é aplicado nos impostos de cada vaga.</p></div></section>`}`;
 }
 /* ---------- relatórios ---------- */
-const REL_DEF={diretoria:['mercado','margemContrato','margemVaga','movimentacoes'],financeiro:['espelho','fechamento','folha','faturamento','movimentacoes','mercado'],operador:['contratosAloc','movimentacoes','pendencias']};
+const REL_DEF={diretoria:['mercado','margemContrato','margemVaga','movimentacoes'],financeiro:['espelho','fechamento','faturamento','movimentacoes','mercado'],operador:['contratosAloc','movimentacoes','pendencias']};
 const podeValores=pf=>!!pf;
 function relOrdenados(){const o=(S.relcfg&&Array.isArray(S.relcfg.ordem))?S.relcfg.ordem:[];const ix=r=>{const i=o.indexOf(r.id);return i<0?1000+REL.indexOf(r):i};return REL.slice().sort((a,b)=>ix(a)-ix(b))}
 function relAcesso(){const c=S.relcfg||{};const o={};for(const[pf] of PERFIS)o[pf]=pf==='admin'?REL.map(r=>r.id):(Array.isArray(c[pf])?c[pf]:(REL_DEF[pf]||[]));return o}
@@ -1193,14 +1193,6 @@ const REL=[
    return{cols,rows:arr.map(a=>[...(multiCli()?[a.cli]:[]),a.nome,a.pes,a.rec,a.imp,a.rl,a.cus,a.mg,a.rl?a.mg/a.rl:null]),foot:[...(multiCli()?['']:[]),'Total',t.n,t.rec,t.imp,t.rl,t.cus,t.mg,tp],
      resumo:ds.length?[`Margem de ${ctx.label}: ${brl(t.mg)} (${pct(tp)}), ${tp==null?'':tp>=meta?'acima':'abaixo'} da meta de ${pct(meta,0)}.`,`Receita de ${brl(t.rec)} e custo de ${brl(t.cus)}${multiM?` em ${ctx.keys.length} meses`:''}.`,...(neg.length?[`Vagas com margem negativa no período: ${neg.map(a=>`${a.nome} (${brl(a.mg)})`).join(', ')}.`]:[]),...(apo.length?[`Custo sem receita: ${apo.map(a=>`${a.nome} (${brl(a.cus)})`).join(', ')}.`]:[])]:[],
      avisos:avisoStatus(ds),vazio:ds.length?'':`Nenhum mês lançado em ${ctx.label}.`}}},
- {id:'folha',nome:'Pagamento dos prestadores',para:'Financeiro',periodo:'filtro',valores:'todos',desc:'Quanto foi pago a cada pessoa no período, com diferenças em relação ao salário atual.',build(ctx){
-   const ds=relDocsP(ctx);const multiM=ctx.keys.length>1;const g=new Map();
-   for(const{c,d}of ds)for(const a of (d.alocacoes||[])){const p=prestById(a.prestador);const key=a.prestador||a.nome;if(!g.has(key))g.set(key,{nome:a.nome,ct:p?p.contrato||'':'',cli:c.nome,vaga:'',ult:'',n:0,val:0,sal:0,obs:[]});const x=g.get(key);const sal=p?custoCad(p,d.mes):(+a.custo||0);x.n++;x.val+=+a.custo||0;x.sal+=sal;if(a.obs)x.obs.push((multiM?ymLabel(d.mes)+': ':'')+a.obs);if(d.mes>=x.ult){x.ult=d.mes;const v=vagaById(a.vaga);x.vaga=v?v.nome:'Sem vaga'}}
-   const arr=[...g.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-   const cols=[C('Prestador'),C('Contrato'),...(multiCli()?[C('Cliente')]:[]),C(multiM?'Vaga (último mês)':'Vaga'),...(multiM?[C('Meses','int')]:[]),C(multiM?'Valor pago no período':'Valor Pago Mês Anterior','money',1),C('Salário Atual','money',1),C('Diferença','money',1),C('Observação')];
-   let tot=0,ts=0,dif=0;const rows=arr.map(x=>{const df=x.val-x.sal;tot+=x.val;ts+=x.sal;if(Math.abs(df)>0.005)dif++;return[x.nome,x.ct,...(multiCli()?[x.cli]:[]),x.vaga,...(multiM?[x.n]:[]),x.val,x.sal,Math.abs(df)>0.005?df:null,x.obs.join('; ')]});
-   return{cols,rows,foot:['Total','',...(multiCli()?['']:[]),`${rows.length} pessoas`,...(multiM?['']:[]),tot,ts,Math.abs(tot-ts)>0.005?tot-ts:null,''],
-     resumo:ds.length?[`Total pago em ${ctx.label}: ${brl(tot)} para ${rows.length} prestadores.`,dif?`${dif} ${dif===1?'pessoa teve':'pessoas tiveram'} valor diferente do salário atual (dias proporcionais, ajustes). Veja a coluna Diferença.`:'Todos os valores batem com o salário atual.']:[],avisos:avisoStatus(ds),vazio:ds.length?'':`Nenhum mês lançado em ${ctx.label}.`}}},
  {id:'faturamento',nome:'Faturamento',para:'Financeiro',periodo:'filtro',valores:'todos',desc:'Valor de nota por vaga, impostos e líquido a receber, somados no período.',build(ctx){
    const ds=relDocsP(ctx);const multiM=ctx.keys.length>1;const g=new Map();
    for(const{c,d}of ds){const x=calcMes(d);for(const r of x.rows){if(!(r.receita>0))continue;const key=c._id+'|'+r.id;if(!g.has(key))g.set(key,{cli:c.nome,nome:r.nome,ordem:r.ordem,v:r.v,quem:'',ult:'',n:0,r:0,i:0,l:0});const a=g.get(key);a.n++;a.r+=r.receita;a.i+=r.impostos;a.l+=r.rl;if(d.mes>=a.ult){a.ult=d.mes;a.quem=r.pessoas.map(p=>p.nome.split(' ')[0]).join(', ')}}}
@@ -1463,7 +1455,7 @@ function lemAutos(){const c=lemCfg();const L=[];
   if(c.nf){const a=autoConf('nf');L.push(Object.assign({},a,{_id:'auto:nf',auto:true,autoKey:'nf',modo:'recorrente',link:{tab:'fiscal'}}))}
   if(c.pag){const a=autoConf('pag');const dp=p=>+p.diaPag||+sis().diaPagamento||10;const ativos=S.prestadores.filter(p=>p.ativo!==false);const dias=[...new Set(ativos.map(dp))].sort((x,y)=>x-y);
     dias.forEach(d=>{const nomes=ativos.filter(p=>dp(p)===d).map(p=>p.nome.split(' ')[0]);const lista=`${nomes.length} ${nomes.length===1?'prestador':'prestadores'}: ${nomes.join(', ')}.`;const v={dia:d};
-      L.push(Object.assign({},a,{_id:'auto:pag:'+d,auto:true,autoKey:'pag',titulo:/\{dia\}/.test(a.titulo)?subst(a.titulo,v):`${a.titulo} (dia ${d})`,desc:(a.desc?subst(a.desc,v)+' ':'')+lista,modo:'recorrente',rec:{freq:'mensal',tipoDia:'dia',dia:d},link:{tab:'relatorios'}}))})}
+      L.push(Object.assign({},a,{_id:'auto:pag:'+d,auto:true,autoKey:'pag',titulo:/\{dia\}/.test(a.titulo)?subst(a.titulo,v):`${a.titulo} (dia ${d})`,desc:(a.desc?subst(a.desc,v)+' ':'')+lista,modo:'recorrente',rec:{freq:'mensal',tipoDia:'dia',dia:d},link:{tab:'pagamento'}}))})}
   if(c.contratos){const a=autoConf('contratos');const n=+a.diasAntes||30;S.contratos.filter(k=>k.ativo!==false&&k.fim).forEach(k=>{const cl=cliById(k.cliente);const v={contrato:k.nome,fim:dtBR(k.fim),cliente:cl?cl.nome:'',dias:n};
     L.push(Object.assign({},a,{_id:'auto:ct:'+k._id,auto:true,autoKey:'contratos',titulo:subst(a.titulo,v),desc:subst(a.desc,v).replace(/^\.\s*/,''),modo:'unica',data:addDias(k.fim,-n),link:{tab:'cadastro',sub:'vagas'}}))})}
   return L}
@@ -1612,7 +1604,7 @@ function comCampo(t){const f=t.dataset.f;let v=t.type==='checkbox'?t.checked:t.v
 
 /* ---------- notas dos prestadores (conferência das NFs recebidas) ---------- */
 /* grava nos mesmos campos das alocações do Lançamento Mensal (nf, nfStatus, nfValor, nfEm, nfObs),
-   que também aparecem no relatório Pagamento dos prestadores e são usados pelos comunicados */
+   que também aparecem no Espelho de Pagamento e são usados pelos comunicados */
 function npLinhas(k){const docs=S.meses.filter(m=>m._id.endsWith('__'+k));const por=new Map();
   for(const d of docs)for(const a of d.alocacoes||[]){if(!a.prestador)continue;if(!por.has(a.prestador))por.set(a.prestador,[]);por.get(a.prestador).push({d,a})}
   const ids=new Set([...S.prestadores.filter(p=>p.ativo!==false).map(p=>p._id),...por.keys()]);
@@ -1647,7 +1639,7 @@ function vNotasPrest(){const k=UI.npMes||hojeLocal().slice(0,7);const ed=S.canWr
     <td><input class="cell txt dt" style="width:120px;min-width:120px" maxlength="10" inputmode="numeric" data-act="np" data-p="${esc(id)}" data-f="nfEm" value="${esc(x.em?dtBR(x.em):'')}" placeholder="DD/MM/AAAA" aria-label="Data de recebimento da NF de ${esc(x.p.nome)}"${dis}></td>
     <td>${st(x)}</td><td class="small">${comTxt(x)}</td>
     <td style="text-align:right;white-space:nowrap">${x.semLanc?'':x.rec?`<button class="btn small ghost" data-click="npPend" data-id="${esc(id)}"${ed}>Voltar para pendente</button>`:`<button class="btn small" data-click="npRec" data-id="${esc(id)}"${ed}>Recebida hoje</button>`}</td></tr>`}).join('')||`<tr><td colspan="8" class="empty">Nenhum prestador ${filtro==='pendentes'?'pendente':filtro==='recebidas'?'com nota recebida':''} nesta competência.</td></tr>`}</tbody></table></div>
-  <div class="pb"><p class="note" style="max-width:110ch">A marcação vale para todas as alocações do prestador no mês e aparece também em Relatórios → Pagamento dos prestadores. Os comunicados por e-mail usam esta tela: o último aviso vai só para quem está pendente aqui. Prestadores sem lançamento no mês não podem ser marcados; lance o mês em Lançamento Mensal.</p></div></section>`;
+  <div class="pb"><p class="note" style="max-width:110ch">A marcação vale para todas as alocações do prestador no mês e aparece também no Espelho de Pagamento. Os comunicados por e-mail usam esta tela: o último aviso vai só para quem está pendente aqui. Prestadores sem lançamento no mês não podem ser marcados; lance o mês em Lançamento Mensal.</p></div></section>`;
   return h}
 function npCampo(t){const k=UI.npMes||hojeLocal().slice(0,7);const pid=t.dataset.p,f=t.dataset.f;let v=t.value.trim();
   if(f==='nfValor'){if(v===''){npSet(k,pid,a=>{delete a.nfValor});return}const n=parseBR(v);if(n==null){toast('Valor inválido.');render();return}npSet(k,pid,a=>{a.nfValor=r2(n)});return}
