@@ -31,12 +31,11 @@ create table if not exists public.pre_acessos (
   dono boolean not null default false
 );
 
-insert into public.pre_acessos (email, perfil, dono) values
-  ('vanessa@novaitx.com.br', 'admin', true),
-  ('claudia.miranda@novaitx.com.br', 'operador', false),
-  ('fernanda.sales@novaitx.com.br', 'financeiro', false),
-  ('marcos.miranda@novaitx.com.br', 'diretoria', false)
-on conflict (email) do update set perfil = excluded.perfil, dono = excluded.dono;
+-- Acessos iniciais: cadastre direto no banco, sem gravar e-mails neste arquivo (o repositório é público).
+-- Exemplo (troque pelo e-mail real ao rodar no SQL Editor do Supabase):
+-- insert into public.pre_acessos (email, perfil, dono) values
+--   ('administrador@empresa.com.br', 'admin', true)
+-- on conflict (email) do update set perfil = excluded.perfil, dono = excluded.dono;
 
 -- 4. Funções de permissão
 create or replace function public.meu_perfil() returns text

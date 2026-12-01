@@ -53,14 +53,7 @@ SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run importar -- caminho/dados
 Os arquivos de dados **não vão para o GitHub** (estão no `.gitignore`): têm salários e dados fiscais.
 
 ### 5. Primeiro acesso
-Os acessos iniciais estão em `supabase/schema.sql` (tabela `pre_acessos`). No primeiro login com Microsoft, cada pessoa recebe o perfil cadastrado:
-
-| E-mail | Perfil |
-|---|---|
-| vanessa@novaitx.com.br | Administrador (dona do sistema) |
-| claudia.miranda@novaitx.com.br | Operador |
-| fernanda.sales@novaitx.com.br | Financeiro |
-| marcos.miranda@novaitx.com.br | Diretoria |
+O primeiro Administrador é cadastrado direto na tabela `pre_acessos` do Supabase (veja o exemplo comentado em `supabase/schema.sql`). No primeiro login com Microsoft, a pessoa recebe o perfil cadastrado. Os e-mails não ficam neste repositório, porque ele é público.
 
 Novas pessoas: use **Acessos > Convidar por e-mail** (o perfil é liberado no primeiro login com aquele e-mail) ou libere em **Pedidos de acesso**.
 
