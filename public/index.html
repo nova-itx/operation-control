@@ -91,7 +91,7 @@ main{padding-block:20px 56px;display:flex;flex-direction:column;gap:20px}
 .btn{appearance:none;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:500 13px var(--f-body);padding:7px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.danger{color:var(--bad)}
+.btn.danger,.btn.ghost.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:var(--surface)}.btn.danger:hover:not(:disabled),.btn.ghost.danger:hover:not(:disabled){background:color-mix(in srgb,var(--bad) 10%,var(--surface));border-color:var(--bad);color:var(--bad)}
 .btn.ghost{border-color:transparent;background:none;color:var(--muted)}
 .btn.ghost:hover{color:var(--ink)}
 .btn.small{padding:4px 8px;font-size:12px}
@@ -1781,7 +1781,7 @@ function render(){
   else if(S.dbState!=='none'&&!pf){h+=`<section class="panel"><div class="empty" style="max-width:560px;margin:0 auto"><p><b>Seu acesso ainda não foi liberado.</b></p><p>Você entrou como ${esc(S.me.name||'usuário sem nome')}. ${S.reqOk?'Seu pedido foi enviado aos administradores.':'Peça a um administrador do sistema para liberar seu perfil.'} Quando o perfil for liberado, esta página atualiza sozinha.</p></div></section>`;pedirAcesso()}
   else if(S.dbState!=='none'&&!S.clientes.length&&!(UI.tab==='cadastro'&&UI.cadSub==='clientes')&&UI.tab!=='config'&&UI.tab!=='acessos'&&UI.tab!=='relatorios')h+=`<section class="panel"><div class="empty"><p><b>Nenhum cliente cadastrado ainda.</b></p><p>Comece em Controle Operacional > Clientes, depois cadastre as vagas e os prestadores e crie o primeiro mês.</p>${P('editar_clientes')?'<button class="btn primary" data-click="tab" data-key="clientes">Cadastrar cliente</button>':''}</div></section>`;
   else h+=({painel:vPainel,mes:vMes,notasprest:vNotasPrest,pagamento:vEspelhoPag,prestadores:vCadastro,cadastro:vCadastro,vagas:vCadastro,clientes:vClientes,config:vConfig,acessos:vAcessos,lembretes:vLembretes,relatorios:vRelatorios,auditoria:vAuditoria,fiscal:vFiscal}[UI.tab]||vPainel)();
-  app.innerHTML=h;calendarios(app);
+  app.innerHTML=h;calendarios(app);app.querySelectorAll('button.btn').forEach(b=>{if(/^(Remover|Excluir)\b/.test(b.textContent.trim())&&!b.classList.contains('mdanger'))b.classList.add('danger')});
   if(keep){const el=document.getElementById(keep.id);if(el){if(keep.dirty){el.value=keep.val;el.dataset.dirty='1'}el.focus({preventScroll:true});try{if(el.setSelectionRange&&keep.s!=null)el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
 }
 
