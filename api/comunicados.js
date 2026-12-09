@@ -71,7 +71,7 @@ async function contexto(sb, k) {
   const cfg = Object.assign({}, PADRAO, (await getDoc(sb, 'config', 'comunicados')) || {});
   cfg.aviso = Object.assign({}, PADRAO.aviso, cfg.aviso || {}); cfg.ultimo = Object.assign({}, PADRAO.ultimo, cfg.ultimo || {});
   const ferCfg = await getDoc(sb, 'config', 'feriados');
-  const prestadores = (await getColl(sb, 'prestadores')).filter(p => p.ativo !== false);
+  const prestadores = (await getColl(sb, 'prestadores')).filter(p => p.ativo !== false && p.contrato !== 'Estágio' && p.contrato !== 'CLT');
   const { data: ms } = await sb.from('docs').select('id,data').eq('collection', 'meses').like('id', '%__' + k);
   const aloc = (ms || []).flatMap(r => (r.data && r.data.alocacoes) || []);
   const envios = (await sb.from('docs').select('id,data').eq('collection', 'comunicados').like('id', k + '__%')).data || [];
