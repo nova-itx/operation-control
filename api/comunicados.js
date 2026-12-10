@@ -55,7 +55,8 @@ function calendario(ferCfg) {
 }
 export function datasDoMes(k, cfg, ferCfg) {
   const cal = calendario(ferCfg); const y = +k.slice(0, 4), m = +k.slice(5, 7) - 1;
-  const prazo = cal.doFim(y, m, +cfg.nFim || 3);
+  const exc = (cfg.excecoes || {})[k];
+  const prazo = /^\d{4}-\d{2}-\d{2}$/.test(exc || '') ? exc : cal.doFim(y, m, +cfg.nFim || 3);
   const aviso = +cfg.diasAviso > 0 ? cal.voltarUteis(prazo, +cfg.diasAviso) : null;
   return { prazo, aviso, ultimo: cfg.ultimoAviso ? prazo : null, resumo: cfg.resumo ? cal.proxUtil(prazo) : null };
 }
