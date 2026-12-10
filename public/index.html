@@ -1459,13 +1459,13 @@ function vFeriados(){const y=UI.ferAno||+hojeLocal().slice(0,4);const L=feriados
 /* ---------- pendências: o sistema confere a situação real e cobra até o trabalho ser feito ---------- */
 const PEND_ORD=['nfEmit','nfRec','pag','guia','mesFech','cadastro'];
 const PEND_DEF={
-  nfEmit:{nome:'Notas fiscais aos clientes não emitidas',curto:'Notas aos clientes',quando:{tipo:'util',n:3},meses:2,para:{perfis:['financeiro'],pessoas:[]}},
-  nfRec:{nome:'NF dos prestadores não recebidas',curto:'NF dos prestadores',dias:1,meses:2,para:{perfis:['financeiro'],pessoas:[]}},
-  pag:{nome:'Prestadores não pagos',curto:'Pagamentos',dias:1,meses:2,para:{perfis:['financeiro'],pessoas:[]}},
-  guia:{nome:'Guia de ISS não paga',curto:'Guia de ISS',quando:{tipo:'dia',n:10},meses:2,para:{perfis:['financeiro'],pessoas:[]}},
-  mesFech:{nome:'Lançamento mensal não fechado',curto:'Fechamento do mês',quando:{tipo:'util',n:5},meses:2,para:{perfis:['financeiro'],pessoas:[]}},
+  nfEmit:{nome:'Notas fiscais aos clientes não emitidas',curto:'Notas aos clientes',quando:{tipo:'util',n:3},para:{perfis:['financeiro'],pessoas:[]}},
+  nfRec:{nome:'NF dos prestadores não recebidas',curto:'NF dos prestadores',dias:1,para:{perfis:['financeiro'],pessoas:[]}},
+  pag:{nome:'Prestadores não pagos',curto:'Pagamentos',dias:1,para:{perfis:['financeiro'],pessoas:[]}},
+  guia:{nome:'Guia de ISS não paga',curto:'Guia de ISS',quando:{tipo:'dia',n:10},para:{perfis:['financeiro'],pessoas:[]}},
+  mesFech:{nome:'Lançamento mensal não fechado',curto:'Fechamento do mês',quando:{tipo:'util',n:5},para:{perfis:['financeiro'],pessoas:[]}},
   cadastro:{nome:'Prestadores com cadastro incompleto',curto:'Cadastro de prestadores',para:{perfis:['operador'],pessoas:[]}}};
-function pendCfg(k){const raw=(((S.lemCfg||{}).pend)||{})[k]||{};const c=Object.assign(clone(PEND_DEF[k]),clone(raw));if(raw.quando)c.quando=Object.assign(clone(PEND_DEF[k].quando||{}),raw.quando);if(c.ativo==null)c.ativo=true;return c}
+function pendCfg(k){const raw=(((S.lemCfg||{}).pend)||{})[k]||{};const c=Object.assign(clone(PEND_DEF[k]),clone(raw));c.k=k;if(raw.quando)c.quando=Object.assign(clone(PEND_DEF[k].quando||{}),raw.quando);if(c.ativo==null)c.ativo=true;return c}
 function pendQuandoData(q,ym){const y=+ym.slice(0,4),m=+ym.slice(5,7)-1;const n=+q.n||1;if(q.tipo==='util')return nUtilDoMes(y,m,n);if(q.tipo==='utilFim')return utilDoFim(y,m,n);const fim=new Date(y,m+1,0,12).getDate();return isoD(new Date(y,m,Math.min(n,fim),12))}
 function pendQuandoTxt(k,c){if(k==='cadastro')return'Sempre, enquanto faltar algum dado';if(k==='nfRec')return`${+c.dias||0} ${+c.dias===1?'dia':'dias'} depois do prazo de entrega da NF (Comunicados aos prestadores)`;if(k==='pag')return`${+c.dias||0} ${+c.dias===1?'dia':'dias'} depois do dia de pagamento de cada prestador`;
   const q=c.quando||{};const d=q.tipo==='util'?`${q.n||1}º dia útil`:q.tipo==='utilFim'?nFimTxt(q.n):`dia ${q.n||1}`;return`A partir do ${d} do mês seguinte à competência`}
@@ -1473,11 +1473,14 @@ const pendChaveId=ch=>String(ch).replace(/[^A-Za-z0-9_-]/g,'_');
 const pendDispDe=ch=>(S.pend_disp||[]).find(x=>x._id===pendChaveId(ch));
 const diasEntre=(a,b)=>Math.round((dObj(b)-dObj(a))/864e5);
 /* itens pendentes de uma regra, já sem os dispensados (que vêm em disp) */
+const pendCompTipo=(k,c)=>c.comp||(k==='nfRec'?'atual':'anterior');
+/* competência conferida: a do mês atual ou a do mês anterior; na fila de e-mail entra também a próxima a ser conferida */
+function pendComps(c,fila){const cur=hojeLocal().slice(0,7);return pendCompTipo(c.k,c)==='atual'?[cur]:fila?[ymShift(cur,-1),cur]:[ymShift(cur,-1)]}
 const pendInicio=()=>(((S.lemCfg||{}).pend)||{}).inicio||'2026-11';
-function pendItens(k,fila){const c=pendCfg(k);const ini=pendInicio();const hoje=hojeLocal();const L=[];const N=Math.max(1,+c.meses||2);
+function pendItens(k,fila){const c=pendCfg(k);const ini=pendInicio();const hoje=hojeLocal();const L=[];
   const add=(chave,tit,sub,desde,ir,comp)=>L.push({k,chave,tit,sub,desde,ir,comp,atraso:desde?Math.max(0,diasEntre(desde,hoje)):0});
   if(k==='cadastro'){S.prestadores.filter(p=>p.ativo!==false).sort((a,b)=>String(a.nome).localeCompare(b.nome,'pt-BR')).forEach(p=>{const f=[];if(!semNF(p)&&!p.cnpj)f.push('CNPJ');if(!p.pix)f.push('dados para pagamento (PIX)');if(!String(p.email||'').includes('@'))f.push('e-mail');if(f.length)add('cadastro__'+p._id,p.nome||'Sem nome','Falta: '+f.join(', '),null,{tipo:'prest',id:p._id},'')});}
-  else for(let i=fila||k==='nfRec'?0:1;i<=(k==='nfRec'?N-1:N);i++){const comp=ymShift(hoje.slice(0,7),-i);if(comp<ini)continue;const prox=ymShift(comp,1);
+  else for(const comp of pendComps(c,fila)){if(comp<ini)continue;const prox=ymShift(comp,1);
     if(k==='nfRec'){const prazo=comDatas(comp).prazo;if(!prazo)continue;const desde=addDias(prazo,+c.dias||0);if(desde>hoje&&!fila)continue;
       npLinhas(comp).filter(x=>!x.semLanc&&!x.rec).forEach(x=>add(`nfRec__${comp}__${x.p._id}`,x.p.nome,`Competência ${ymLabel(comp)}${x.clis&&x.clis.length?' · '+x.clis.join(', '):''}`,desde,{tab:'notasprest',mes:comp},comp))}
     else if(k==='pag'){const por=new Map();for(const m of S.meses.filter(m=>m.mes===comp))for(const a of (m.alocacoes||[])){if(!a.prestador||a.pagoEm||!(+a.custo>0))continue;por.set(a.prestador,(por.get(a.prestador)||0)+(+a.custo||0))}
@@ -1525,7 +1528,7 @@ function pendRegras(){const adm=meuPerfilReal()==='admin'&&!UI.verComo;const EA=
   const linha=k=>{const c=pendCfg(k);const q=c.quando||{};let quando='';
     if(k==='nfRec'||k==='pag')quando=`<div class="field"><label>Dias depois do ${k==='pag'?'vencimento':'prazo'}</label>${num(k,'dias',+c.dias||0)}</div>`;
     else if(k!=='cadastro')quando=`<div class="field"><label>Cobrar a partir do</label><div style="display:flex;gap:6px">${q.tipo==='utilFim'?sel(k,'quando.n',N_FIM,q.n||1):num(k,'quando.n',q.n||1)}${sel(k,'quando.tipo',[['dia','Dia do mês'],['util','Dia útil do início'],['utilFim','Dia útil contando do fim']],q.tipo||'dia')}</div><span class="hint">do mês seguinte à competência</span></div>`;
-    const meses=k==='cadastro'?'':`<div class="field"><label>Competências conferidas</label>${sel(k,'meses',[[1,'Última'],[2,'Últimas 2'],[3,'Últimas 3'],[6,'Últimas 6']],+c.meses||2)}</div>`;
+    const meses=k==='cadastro'?'':`<div class="field"><label>Competência conferida</label>${sel(k,'comp',[['atual','Mês atual'],['anterior','Mês anterior']],pendCompTipo(k,c))}</div>`;
     const para=`<div class="field wide"><label>Para</label><div style="display:flex;gap:10px;flex-wrap:wrap">${PERFIS.map(([p,l])=>`<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="pendcfg" data-k="${k}" data-f="para.perfis" data-v="${p}" ${((c.para||{}).perfis||[]).includes(p)?'checked':''}${EA}> ${l}</label>`).join('')}${pessoas.map(a=>{const pr=nomeDe(a._id);return`<label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="pendcfg" data-k="${k}" data-f="para.pessoas" data-v="${esc(a._id)}" ${((c.para||{}).pessoas||[]).includes(a._id)?'checked':''}${EA}> ${esc((pr&&pr.name)||a.email||'pessoa')}</label>`}).join('')}</div></div>`;
     return`<div style="border-top:1px solid var(--line);padding-top:10px"><div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><label class="opt" style="flex:1"><input type="checkbox" data-act="pendcfg" data-k="${k}" data-f="ativo" ${c.ativo?'checked':''}${EA}><span>${esc(c.nome)}<small>${esc(pendQuandoTxt(k,c))}. Para: ${esc(lemParaTxt(c))}.${c.email&&c.ativo?' Também por e-mail.':''}</small></span></label>${c.ativo?`<label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" data-act="pendcfg" data-k="${k}" data-f="email" ${c.email?'checked':''}${EA}> Enviar também por e-mail</label>`:''}</div>${adm&&c.ativo?`<div class="fisgrid" style="margin-top:8px">${quando}${meses}${para}</div>`:''}</div>`};
   const hEm=(((S.lemCfg||{}).pend)||{}).emailHora||'08:00';
@@ -1537,7 +1540,7 @@ function pendCfg_(t){if(!S.canWrite||meuPerfil()!=='admin'){render();return}cons
   else if(f==='para.perfis'||f==='para.pessoas'){const c=pendCfg(k);o.para=clone(c.para||{perfis:[],pessoas:[]});const kk=f.split('.')[1];const s=new Set(o.para[kk]||[]);t.checked?s.add(t.dataset.v):s.delete(t.dataset.v);o.para[kk]=[...s]}
   else if(f==='quando.tipo'||f==='quando.n'){o.quando=Object.assign({},pendCfg(k).quando||{},o.quando||{});if(f==='quando.tipo'){o.quando.tipo=t.value;o.quando.n=1}else o.quando.n=Math.max(1,Math.min(31,+t.value||1))}
   else if(f==='dias')o.dias=Math.max(0,Math.min(60,+t.value||0));
-  else if(f==='meses')o.meses=+t.value||2;
+  else if(f==='comp')o.comp=t.value==='atual'?'atual':'anterior';
   S.lemCfg=cur;_pendMemo=null;render();setDoc('config/lembretes',cur);toast('Regra de pendência atualizada.')}
 /* ---------- lembretes ---------- */
 const DIAS_SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
