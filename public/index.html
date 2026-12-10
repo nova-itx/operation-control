@@ -1674,8 +1674,6 @@ function lemForm(){const d=UI.lemDraft;if(!d)return'';const r=d.rec||{};const ti
     ${fld('Hora',inp('hora',d.hora,'09:00',90,'time'))}
     ${fld('Avisar',sel('antes',LEM_ANTES,d.antes||0))}
     ${fld('E-mail',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="email" ${d.email?'checked':''}> Enviar também por e-mail</label>`)}
-    ${A?'':fld('Vincular a (opcional)',sel('vinc.tipo',[['','Nada'],['cliente','Cliente'],['contrato','Contrato'],['prestador','Prestador']],vt))}
-    ${vt&&!A?fld(vt==='cliente'?'Cliente':vt==='contrato'?'Contrato':'Prestador',sel('vinc.id',[['','Escolha…'],...vOpts],(d.vinc||{}).id||'')):''}
     ${A?'':fld('Situação',`<label style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-act="lemf" data-f="ativo" ${d.ativo!==false?'checked':''}> Ativo</label>`)}
     ${fld('Para quem',para,true)}
   </div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" data-click="lemSalvar">Salvar</button><button class="btn" data-click="lemCancelar">Cancelar</button>${A?`<span class="spacer"></span>${autoAjustado(A)?`<button class="btn ghost" data-click="lemRestaurarAuto" data-key="${A}">Restaurar padrão</button>`:''}`:id?`<span class="spacer"></span><button class="btn ghost danger" data-click="ask" data-id="lem:${esc(id)}">Excluir lembrete</button>`:''}</div></div></section>`}
