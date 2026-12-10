@@ -4,6 +4,7 @@
 // Lembretes > Comunicados aos prestadores. Envia pelo Microsoft 365 (Microsoft Graph, permissão Mail.Send).
 // Fora da produção, nenhum e-mail vai para prestadores: tudo é desviado para quem clicou.
 import { createClient } from '@supabase/supabase-js';
+import { rotinaNotificacoes, testeNotificacoes } from '../lib/notificacoes.js';
 
 const admin = () => createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const PRODUCAO = process.env.VERCEL_ENV === 'production';
@@ -177,10 +178,17 @@ export default async function handler(req, res) {
   try {
     if (q.rotina) {
       if (!PRODUCAO) return res.status(200).json({ ok: true, aviso: 'Rotina só envia em produção.' });
-      return res.status(200).json({ ok: true, resultado: await rotina(sb, { por: 'rotina' }) });
+      let resultado, notificacoes;
+      try { resultado = await rotina(sb, { por: 'rotina' }); } catch (e) { resultado = { erro: String(e.message || e).slice(0, 300) }; }
+      try { const cfg = Object.assign({}, PADRAO, (await getDoc(sb, 'config', 'comunicados')) || {}); notificacoes = await rotinaNotificacoes(sb, enviarEmail, cfg.remetente); } catch (e) { notificacoes = { erro: String(e.message || e).slice(0, 300) }; }
+      return res.status(200).json({ ok: true, resultado, notificacoes });
     }
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const k = /^\d{4}-\d{2}$/.test(body.mes || '') ? body.mes : hojeBR().slice(0, 7);
+    if (body.acao === 'notifTeste') {
+      const cfg = Object.assign({}, PADRAO, (await getDoc(sb, 'config', 'comunicados')) || {});
+      return res.status(200).json({ ok: true, ...(await testeNotificacoes(sb, enviarEmail, cfg.remetente, q.email)) });
+    }
     if (body.acao === 'status') {
       return res.status(200).json({ configurado: !!(process.env.MS_TENANT_ID && process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && process.env.SUPABASE_SERVICE_ROLE_KEY), producao: PRODUCAO, seuEmail: q.email });
     }
