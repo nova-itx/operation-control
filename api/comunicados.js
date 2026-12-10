@@ -112,7 +112,7 @@ async function enviarEmail(remetente, para, assunto, html) {
 /* ---------- etapas ---------- */
 async function rodarEtapa(sb, k, etapa, ctx, opts) {
   const { cfg, pessoas, enviado, datas } = ctx; const desvio = opts.desvio; const out = { enviados: 0, erros: 0, pulados: 0 };
-  const alvo = pessoas.filter(p => !p.excluido && emailOk(p.email) && (etapa === 'aviso' || !p.recebida));
+  const alvo = pessoas.filter(p => !p.excluido && emailOk(p.email) && !p.recebida);
   // em teste, só os 3 primeiros, para não lotar a sua caixa
   for (const p of (desvio ? alvo.slice(0, 3) : alvo)) {
     const id = `${k}__${etapa}__${p.id}`;
