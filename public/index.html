@@ -372,8 +372,10 @@ function syncNaoAloc(pid){const p=prestById(pid);if(!p)return 0;const alvo=cliDo
   for(const k of ks){const src=S.meses.find(m=>m.mes===k&&m.cliente!==alvo&&m.status!=='fechado'&&(m.alocacoes||[]).some(a=>a.prestador===pid));const dst=S.meses.find(m=>m.mes===k&&m.cliente===alvo);if(!src||!dst||dst.status==='fechado')continue;if((dst.alocacoes||[]).some(a=>a.prestador===pid))continue;
     const a0=clone(src.alocacoes.find(a=>a.prestador===pid));n++;patch('meses',src._id,mm=>{mm.alocacoes=mm.alocacoes.filter(a=>a.prestador!==pid)});patch('meses',dst._id,mm=>{mm.alocacoes=mm.alocacoes||[];const mx=Math.max(0,...mm.alocacoes.map(a=>+String(a.id).slice(1)||0));a0.id='a'+(mx+1);mm.alocacoes.push(a0)})}
   return n}
+/* contrato da vaga vigente no mês (sem contrato ou sem datas: vale) */
+function vagaVigente(v,k){const kt=v&&v.contrato&&ktById(v.contrato);if(!kt)return true;const ini=k+'-01',fim=k+'-'+String(new Date(+k.slice(0,4),+k.slice(5,7),0).getDate()).padStart(2,'0');return!((kt.inicio&&String(kt.inicio).slice(0,10)>fim)||(kt.fim&&String(kt.fim).slice(0,10)<ini))}
 function montarMes(cid,k){const ant=S.meses.filter(m=>m.cliente===cid&&m.mes<k).sort((x,y)=>y.mes.localeCompare(x.mes))[0];
-  const receitas={};vagasDe(cid).filter(v=>v.ativa!==false).forEach(v=>{const r=sis().receitaNovoMes==='anterior'&&ant&&ant.receitas&&v._id in ant.receitas?+ant.receitas[v._id]:(+v.receita||0);receitas[v._id]=v.tipo==='apoio'?0:r});
+  const receitas={};vagasDe(cid).filter(v=>v.ativa!==false&&vagaVigente(v,k)).forEach(v=>{const r=sis().receitaNovoMes==='anterior'&&ant&&ant.receitas&&v._id in ant.receitas?+ant.receitas[v._id]:(+v.receita||0);receitas[v._id]=v.tipo==='apoio'?0:r});
       let n=0;const alocacoes=S.prestadores.filter(p=>p.semAlocacao?(cliDoCusto(p)===cid&&naItxNoMes(p,k)):!!periodoNoMes(p,cid,k)).map(p=>{const o={id:'a'+(++n),prestador:p._id,nome:p.nome,custo:custoCad(p,k)};if(ccPrest(p))ccAplica(o,p);else{const pe=periodoNoMes(p,cid,k);const vg=pe&&pe.vaga||p.vaga;if(vg&&(vagaById(vg)||{}).cliente===cid)o.vaga=vg}if(!o.naoAlocado&&!o.centroCusto&&p.vaga&&!(p.vaga in receitas))receitas[p.vaga]=+(vagaById(p.vaga)||{}).receita||0;return o});
       
   return{receitas,alocacoes}}
@@ -650,6 +652,7 @@ function vMesCli(cid){const k=UI.mes;const cli=cliById(cid);const doc=mesDoc(cid
     return h;
   }
   const c=calcMes(doc);const locked=doc.status==='fechado';const L=dis(locked);const vs=vagasDe(cid);
+  {const fora=c.rows.filter(r=>r.v&&r.receita>0&&!vagaVigente(r.v,k));if(fora.length)h+=`<div class="alert warn" style="margin-bottom:12px"><span class="ic">!</span><div><p><b>Receita fora da vigência do contrato:</b> ${fora.map(r=>{const kt=ktById(r.v.contrato)||{};return`${esc(r.nome)} (contrato ${esc(kt.nome||'')}, ${kt.inicio?dtBR(kt.inicio):'sem início'} a ${kt.fim?dtBR(kt.fim):'em aberto'}) com R$ ${num2(r.receita)}`}).join('; ')}. Confira se essa receita deve estar em ${ymLabel(k)}.</p></div></div>`}
   const st=STATUS[doc.status||'aberto'];
   h+=`<section class="panel"><div class="ph"><h2>${esc(cli.nome)} · ${ymLabel(k)}</h2><span class="pill ${st[1]}">${st[0]}</span><span class="spacer"></span>
     <label class="small muted" for="m-status">Situação</label><select class="cell" id="m-status" data-act="mes" data-id="${doc._id}" data-f="status" data-type="text"${disP('fechar_mes')}>${Object.entries(STATUS).map(([v,[l]])=>`<option value="${v}" ${(doc.status||'aberto')===v?'selected':''}>${l}</option>`).join('')}</select>
