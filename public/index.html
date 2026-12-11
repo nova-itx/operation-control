@@ -277,7 +277,7 @@ function menuNivel(pf,key){return menuOcultos(pf).includes(key)?'oculto':menuLei
 function tabOk(k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('tab:'+k)}
 function subOk(t,k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('sub:'+t+'.'+k)}
 const subsOk=t=>SUBS[t].filter(([k])=>subOk(t,k));
-const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['notasprest','Controle NF Recebidas'],['pagamento','Espelho de Pagamento'],['fiscal','Lançamento Fiscal'],['fechamento','Fechamento Mensal'],['lembretes','Lembretes'],['relatorios','Relatórios'],['config','Configurações'],['acessos','Acessos'],['auditoria','Auditoria']];
+const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['notasprest','Controle NF Recebidas'],['pagamento','Espelho de Pagamento'],['fiscal','Lançamento Fiscal'],['fechamento','Conferência Mensal'],['lembretes','Lembretes'],['relatorios','Relatórios'],['config','Configurações'],['acessos','Acessos'],['auditoria','Auditoria']];
 const STATUS={aberto:['Aberto','neutral'],conferindo:['Em conferência','warn'],fechado:['Fechado','good']};
 const CONTRATOS=['PJ','CLT','Estágio'];
 const semNF=p=>!!p&&(p.contrato==='Estágio'||p.contrato==='CLT');const ehEstagio=p=>!!p&&p.contrato==='Estágio';
@@ -1561,7 +1561,7 @@ function pendCfg_(t){if(!S.canWrite||meuPerfil()!=='admin'){render();return}cons
   else if(f==='dias')o.dias=Math.max(0,Math.min(60,+t.value||0));
   else if(f==='comp')o.comp=t.value==='atual'?'atual':'anterior';
   S.lemCfg=cur;_pendMemo=null;render();setDoc('config/lembretes',cur);toast('Regra de pendência atualizada.')}
-/* ---------- fechamento mensal: conferência de tudo o que aconteceu na competência ---------- */
+/* ---------- conferência mensal: de tudo o que aconteceu na competência ---------- */
 const fechDoc=ym=>(S.fechamentos||[]).find(x=>x._id===ym)||null;
 function fechMeses(){const cur=hojeLocal().slice(0,7);const s=new Set([...S.meses.map(m=>m.mes),cur,ymShift(cur,-1)]);return[...s].filter(Boolean).sort().reverse()}
 function fechDados(ym){const ini=ym+'-01',fim=ym+'-'+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,'0');const R={};
