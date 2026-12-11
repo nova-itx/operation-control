@@ -279,7 +279,7 @@ svg.chart .hit:hover{fill:var(--ink);fill-opacity:.05}
 (function(){
 "use strict";
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const SUBS={cadastro:[['clientes','Clientes'],['vagas','Contratos'],['prestadores','Prestadores'],['ferias','Férias'],['vagaprest','Alocação por Vaga'],['conta','Conta Bancária']],fiscal:[['dados','Informações da nota'],['espelho','Espelho das notas'],['guia','Guia de ISS'],['receber','Contas a receber']],config:[['geral','Geral'],['contratacao','Parâmetros de contratação'],['feriados','Feriados']],lembretes:[['lista','Lembretes'],['pendencias','Pendências'],['comunicados','Comunicados aos prestadores']],auditoria:[['registros','Registros'],['diretrizes','Diretrizes']]};
+const SUBS={cadastro:[['clientes','Clientes'],['vagas','Contratos'],['prestadores','Prestadores'],['ferias','Férias'],['vagaprest','Alocação por Vaga'],['conta','Conta Bancária']],fiscal:[['dados','Informações da nota'],['espelho','Espelho das notas'],['guia','Guia de ISS'],['receber','Contas a receber']],config:[['geral','Geral'],['contratacao','Parâmetros de contratação'],['feriados','Feriados'],['acessos','Acessos'],['auditoria','Auditoria']],lembretes:[['lista','Lembretes'],['pendencias','Pendências'],['comunicados','Comunicados aos prestadores']],auditoria:[['registros','Registros'],['diretrizes','Diretrizes']]};
 const menuOcultos=pf=>((S.menus||{})[pf]||{}).ocultos||[];
 const menuLeitura=pf=>((S.menus||{})[pf]||{}).leitura||[];
 const SUB_ATUAL={lembretes:()=>UI.lemSub||'lista',cadastro:()=>UI.cadSub,fiscal:()=>UI.fisSub,config:()=>UI.cfgSub,auditoria:()=>UI.audSub||'registros'};
@@ -288,7 +288,7 @@ function menuNivel(pf,key){return menuOcultos(pf).includes(key)?'oculto':menuLei
 function tabOk(k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('tab:'+k)}
 function subOk(t,k){const pf=meuPerfil();if(!pf||pf==='admin')return true;return!menuOcultos(pf).includes('sub:'+t+'.'+k)}
 const subsOk=t=>SUBS[t].filter(([k])=>subOk(t,k));
-const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['notasprest','Controle NF Recebidas'],['pagamento','Espelho de Pagamento'],['fiscal','Lançamento Fiscal'],['fechamento','Conferência Mensal'],['apresentacao','Apresentação Mensal'],['lembretes','Lembretes'],['relatorios','Relatórios'],['config','Configurações'],['acessos','Acessos'],['auditoria','Auditoria']];
+const TABS=[['painel','Painel'],['cadastro','Controle Operacional'],['mes','Lançamento Mensal'],['notasprest','Controle NF Recebidas'],['pagamento','Espelho de Pagamento'],['fiscal','Lançamento Fiscal'],['fechamento','Conferência Mensal'],['apresentacao','Apresentação Mensal'],['lembretes','Lembretes'],['relatorios','Relatórios'],['config','Configurações']];
 const STATUS={aberto:['Aberto','neutral'],conferindo:['Em conferência','warn'],fechado:['Fechado','good']};
 const CONTRATOS=['PJ','CLT','Estágio'];
 const semNF=p=>!!p&&(p.contrato==='Estágio'||p.contrato==='CLT');const ehEstagio=p=>!!p&&p.contrato==='Estágio';
@@ -336,7 +336,7 @@ function meuPerfilReal(){if(!S.me)return null;if(S.me.isOwner)return'admin';cons
 function meuPerfil(){const r=meuPerfilReal();return r==='admin'&&UI.verComo&&PERFIL_NOME[UI.verComo]?UI.verComo:r}
 function setVerComo(v){const real=meuPerfilReal();if(real!=='admin')return;v=v&&v!=='admin'&&PERFIL_NOME[v]?v:'';if(v&&!UI.verComo)S._cwReal=S.canWrite;UI.verComo=v;S.canWrite=v?false:(S._cwReal!=null?S._cwReal:S.canWrite);render();window.scrollTo({top:0})}
 function P(k){const pf=meuPerfil();if(!pf)return false;if(pf==='admin')return true;const tabEd=t=>menuNivel(pf,'tab:'+t)==='editar';const subEd=(t,x)=>tabEd(t)&&menuNivel(pf,'sub:'+t+'.'+x)==='editar';
-  switch(k){case'ver_valores':return true;case'editar_mes':case'fechar_mes':return tabEd('mes');case'editar_prestadores':case'editar_salarios':return subEd('cadastro','prestadores');case'registrar_pagamentos':return subEd('cadastro','prestadores')||tabEd('mes');case'editar_vagas':return subEd('cadastro','vagas');case'editar_clientes':return subEd('cadastro','clientes');case'editar_centros':return tabEd('cadastro');case'editar_config':return tabEd('config');case'editar_fiscal':return tabEd('fiscal');case'ver_auditoria':return menuNivel(pf,'tab:auditoria')!=='oculto';default:return false}}
+  switch(k){case'ver_valores':return true;case'editar_mes':case'fechar_mes':return tabEd('mes');case'editar_prestadores':case'editar_salarios':return subEd('cadastro','prestadores');case'registrar_pagamentos':return subEd('cadastro','prestadores')||tabEd('mes');case'editar_vagas':return subEd('cadastro','vagas');case'editar_clientes':return subEd('cadastro','clientes');case'editar_centros':return tabEd('cadastro');case'editar_config':return tabEd('config');case'editar_fiscal':return tabEd('fiscal');case'ver_auditoria':return menuNivel(pf,'tab:auditoria')!=='oculto'&&menuNivel(pf,'sub:config.auditoria')!=='oculto';default:return false}}
 const disP=(k,extra)=>(!S.canWrite||!P(k)||extra)?' disabled':'';
 const podeAcessos=()=>P('gerenciar_acessos')&&!!(S.me&&S.me.canEdit);
 const tabsVisiveis=()=>TABS.filter(([k])=>tabOk(k)).filter(([k])=>k==='relatorios'?(P('gerenciar_relatorios')||REL.some(r=>relPermitido(r))):(!TAB_PERM[k]||P(TAB_PERM[k])));
@@ -1156,11 +1156,13 @@ function vClientes(){
 
 
 /* ---------- configurações ---------- */
-function cfgSubs(){const l=subsOk('config');return l.length?l:SUBS.config.slice(0,1)}
+function cfgSubs(){const l=subsOk('config').filter(([k])=>k==='acessos'?P('gerenciar_acessos'):k==='auditoria'?P('ver_auditoria'):true);return l.length?l:SUBS.config.slice(0,1)}
 function cfgSubnav(){return`<div class="subnav" role="tablist" aria-label="Configurações">${cfgSubs().map(([k,l])=>`<button class="subtab" role="tab" aria-selected="${UI.cfgSub===k}" data-click="cfgSub" data-key="${k}">${l}</button>`).join('')}</div>`}
 function vConfig(){
   if(!cfgSubs().some(x=>x[0]===UI.cfgSub))UI.cfgSub=cfgSubs()[0][0];
   if(UI.cfgSub==='feriados')return cfgSubnav()+vFeriados();
+  if(UI.cfgSub==='acessos')return cfgSubnav()+vAcessos();
+  if(UI.cfgSub==='auditoria')return cfgSubnav()+vAuditoria();
   const ls=listas();const c=sis();
   const opt=(arr,v,ph)=>`<option value="">${ph}</option>`+[...new Set([...arr,...(v&&!arr.includes(v)?[v]:[])])].map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');
   const tags=(arr,kind)=>`<div class="taglist">${arr.map((x,i)=>`<span class="tag">${esc(x)}<button data-click="ask" data-id="lst:${kind}|${i}" aria-label="Remover ${esc(x)}"${disP('editar_config')}>×</button></span>`).join('')||'<span class="note">Nenhum item.</span>'}</div>`;
@@ -2274,6 +2276,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.getAttribute&&t
 /* ---------- render ---------- */
 function allLoaded(){return Object.values(S.loaded).every(Boolean)}
 function render(){
+  if(UI.tab==='acessos'||UI.tab==='auditoria'){UI.cfgSub=UI.tab;UI.tab='config'}
   _pendMemo=null;notifAgendar();
   const ys=new Set([UI.year,now.getFullYear()]);S.meses.forEach(m=>m.mes&&ys.add(+m.mes.slice(0,4)));const yl=[...ys].sort();yl.push(Math.max(...yl)+1);
   document.getElementById('selYear').innerHTML=[...new Set(yl)].map(y=>`<option ${y===UI.year?'selected':''}>${y}</option>`).join('');
@@ -2532,7 +2535,7 @@ function doAction(a,d){
     case'convCancelar':remove('convites',d.id);toast('Convite cancelado.');break;
     case'convCopiar':{const c=(S.convites||[]).find(x=>x._id===d.id);if(!c)break;try{navigator.clipboard.writeText(convTexto(c)).then(()=>toast('Convite copiado. Cole no e-mail, Teams ou WhatsApp.'),()=>toast('Não foi possível copiar daqui.'))}catch(e){toast('Não foi possível copiar daqui.')}break}
     case'delAcesso':UI.confirm=null;remove('acessos',d.id);toast('Acesso removido.');break;
-    case'tab':if(d.key==='clientes'||d.key==='vagas'){UI.tab='cadastro';UI.cadSub=d.key}else if(d.key==='prestadores'){UI.tab='cadastro';UI.cadSub='prestadores'}else UI.tab=d.key;saveUI();render();window.scrollTo({top:0});break;
+    case'tab':if(d.key==='acessos'||d.key==='auditoria'){UI.tab='config';UI.cfgSub=d.key}else if(d.key==='clientes'||d.key==='vagas'){UI.tab='cadastro';UI.cadSub=d.key}else if(d.key==='prestadores'){UI.tab='cadastro';UI.cadSub='prestadores'}else UI.tab=d.key;saveUI();render();window.scrollTo({top:0});break;
     case'setCli':UI.cli=d.id;UI.mes=null;saveUI();render();break;
     case'mesCli':if(d.id){UI.mesTodos=false;UI.mesCli=d.id}else UI.mesTodos=true;saveUI();render();break;
     case'goMes':UI.tab='mes';UI.cli=d.cli;UI.mes=d.key;saveUI();render();window.scrollTo({top:0});break;
