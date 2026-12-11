@@ -1,6 +1,6 @@
 # Gestão de Prestadores Nova ITX
 
-Sistema de clientes, contratos, vagas, prestadores, Lançamento Mensal, Lançamento Fiscal, relatórios, acessos e auditoria.
+Sistema de clientes, contratos, vagas, prestadores, Fechamento Mensal, Lançamento Fiscal, relatórios, acessos e auditoria.
 Roda na **Vercel**, com banco e login no **Supabase** e entrada pela **conta Microsoft** da Nova ITX.
 
 ## Como o projeto está organizado
